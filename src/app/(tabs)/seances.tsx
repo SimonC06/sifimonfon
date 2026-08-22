@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native';
 
-import { Button, Card, Chip, EmptyState, ListRow, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, Chip, EmptyState, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
 import type { Gym } from '@/data/dto/gymDto';
 import type { SessionType } from '@/data/dto/sessionTypeDto';
 import type { WorkoutSession } from '@/data/dto/workoutSessionDto';
@@ -27,6 +27,7 @@ export default function SeancesScreen() {
   const [selectedGymId, setSelectedGymId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setSessions(await listAllWorkoutSessions());
@@ -47,6 +48,7 @@ export default function SeancesScreen() {
   const gymsById = new Map(gyms.map((g) => [g.id, g]));
 
   async function handleAdd() {
+    setError(null);
     setSubmitting(true);
     try {
       await createWorkoutSession({
@@ -57,6 +59,8 @@ export default function SeancesScreen() {
       });
       setNotes('');
       await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur inattendue');
     } finally {
       setSubmitting(false);
     }
@@ -118,7 +122,8 @@ export default function SeancesScreen() {
             ) : null}
 
             <TextField label="Notes" value={notes} onChangeText={setNotes} placeholder="Optionnel" />
-            <Button title="Ajouter la séance" onPress={handleAdd} disabled={submitting || !selectedTypeId} />
+            {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+            <Button title="Ajouter la séance" onPress={handleAdd} loading={submitting} disabled={submitting || !selectedTypeId} />
           </Card>
         )}
 

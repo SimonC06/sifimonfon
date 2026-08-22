@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useFocusEffect } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 
-import { Button, Card, EmptyState, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import { signOut } from '@/data/repositories/authRepository';
 import type { Gym } from '@/data/dto/gymDto';
 import { createGym, deleteGym, listGyms } from '@/data/repositories/gymRepository';
@@ -13,12 +13,15 @@ import { getMyProfile, setProteinPerKg } from '@/data/repositories/profileReposi
 export default function SettingsScreen() {
   const [ratioInput, setRatioInput] = useState('1.8');
   const [saved, setSaved] = useState(false);
+  const [ratioSaving, setRatioSaving] = useState(false);
+  const [ratioError, setRatioError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
   const [gyms, setGyms] = useState<Gym[]>([]);
   const [gymName, setGymName] = useState('');
   const [gymCity, setGymCity] = useState('');
   const [addingGym, setAddingGym] = useState(false);
+  const [gymError, setGymError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -28,14 +31,26 @@ export default function SettingsScreen() {
   );
 
   async function handleSaveRatio() {
+    setRatioError(null);
     const value = Number(ratioInput.replace(',', '.'));
-    if (Number.isNaN(value) || value <= 0) return;
-    await setProteinPerKg(value);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1500);
+    if (Number.isNaN(value) || value <= 0) {
+      setRatioError('Ratio invalide');
+      return;
+    }
+    setRatioSaving(true);
+    try {
+      await setProteinPerKg(value);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1500);
+    } catch (e) {
+      setRatioError(e instanceof Error ? e.message : 'Erreur inattendue');
+    } finally {
+      setRatioSaving(false);
+    }
   }
 
   async function handleAddGym() {
+    setGymError(null);
     if (!gymName.trim() || !gymCity.trim()) return;
     setAddingGym(true);
     try {
@@ -43,6 +58,8 @@ export default function SettingsScreen() {
       setGymName('');
       setGymCity('');
       setGyms(await listGyms());
+    } catch (e) {
+      setGymError(e instanceof Error ? e.message : 'Erreur inattendue');
     } finally {
       setAddingGym(false);
     }
@@ -86,7 +103,8 @@ export default function SettingsScreen() {
               keyboardType="decimal-pad"
               hint="Utilisé pour calculer ton objectif journalier."
             />
-            <Button title={saved ? 'Enregistré ✓' : 'Enregistrer'} onPress={handleSaveRatio} />
+            {ratioError ? <InlineAlert tone="danger">{ratioError}</InlineAlert> : null}
+            <Button title={saved ? 'Enregistré ✓' : 'Enregistrer'} onPress={handleSaveRatio} loading={ratioSaving} />
           </Card>
         </View>
 
@@ -95,7 +113,13 @@ export default function SettingsScreen() {
           <Card className="gap-3">
             <TextField label="Nom" value={gymName} onChangeText={setGymName} placeholder="Basic-Fit" />
             <TextField label="Ville" value={gymCity} onChangeText={setGymCity} placeholder="Lyon" />
-            <Button title="Ajouter" onPress={handleAddGym} disabled={addingGym || !gymName.trim() || !gymCity.trim()} />
+            {gymError ? <InlineAlert tone="danger">{gymError}</InlineAlert> : null}
+            <Button
+              title="Ajouter"
+              onPress={handleAddGym}
+              loading={addingGym}
+              disabled={addingGym || !gymName.trim() || !gymCity.trim()}
+            />
           </Card>
 
           {gyms.length === 0 ? (
@@ -115,7 +139,7 @@ export default function SettingsScreen() {
           )}
         </View>
 
-        <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} disabled={signingOut} fullWidth />
+        <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} loading={signingOut} disabled={signingOut} fullWidth />
 
         {__DEV__ ? (
           <Link href="/ui-kit" className="text-center text-caption text-muted dark:text-muted-dark">

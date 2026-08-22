@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Scale } from 'lucide-react-native';
 
-import { BarSparkline, Button, Card, EmptyState, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
+import { BarSparkline, Button, Card, EmptyState, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import type { WeightEntry } from '@/data/dto/weightEntryDto';
 import { deleteWeightEntry, listWeightEntries, setWeight } from '@/data/repositories/weightEntryRepository';
 import { fromDateKey, fullDateLabel, toDateKey } from '@/lib/date';
@@ -12,6 +12,7 @@ export default function WeightScreen() {
   const [history, setHistory] = useState<WeightEntry[]>([]);
   const [weightInput, setWeightInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const today = toDateKey(new Date());
 
@@ -27,12 +28,18 @@ export default function WeightScreen() {
   }, [refresh]);
 
   async function handleSave() {
+    setError(null);
     const value = Number(weightInput.replace(',', '.'));
-    if (Number.isNaN(value) || value <= 0) return;
+    if (Number.isNaN(value) || value <= 0) {
+      setError('Poids invalide');
+      return;
+    }
     setSaving(true);
     try {
       await setWeight({ date: today, weightKg: value });
       await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur inattendue');
     } finally {
       setSaving(false);
     }
@@ -53,7 +60,8 @@ export default function WeightScreen() {
 
         <Card className="gap-3">
           <TextField label="Poids" value={weightInput} onChangeText={setWeightInput} keyboardType="decimal-pad" suffix="kg" />
-          <Button title="Enregistrer" onPress={handleSave} disabled={saving || !weightInput} />
+          {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+          <Button title="Enregistrer" onPress={handleSave} loading={saving} disabled={saving || !weightInput} />
         </Card>
 
         {trend.length >= 2 ? (

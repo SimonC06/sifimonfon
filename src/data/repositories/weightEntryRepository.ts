@@ -27,8 +27,8 @@ export async function setWeight(input: SetWeightInput): Promise<WeightEntry> {
   const parsed = setWeightInputSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(undefined, { cause: parsed.error });
 
-  const { data: userData } = await supabase.auth.getUser();
-  const userId = userData.user?.id;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData.session?.user.id;
   if (!userId) throw new Error('Pas de session active');
 
   const { data, error } = await supabase

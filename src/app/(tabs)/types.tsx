@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Dumbbell } from 'lucide-react-native';
 
-import { Button, Card, ColorPicker, EmptyState, ListRow, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, ColorPicker, EmptyState, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
 import type { SessionType } from '@/data/dto/sessionTypeDto';
 import { createSessionType, deleteSessionType, listSessionTypes } from '@/data/repositories/sessionTypeRepository';
 import { useSessionColor, type SessionColorKey } from '@/theme';
@@ -22,6 +22,7 @@ export default function TypesScreen() {
   const [name, setName] = useState('');
   const [colorKey, setColorKey] = useState<SessionColorKey>('orange');
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setTypes(await listSessionTypes());
@@ -32,12 +33,15 @@ export default function TypesScreen() {
   }, [refresh]);
 
   async function handleAdd() {
+    setError(null);
     if (!name.trim()) return;
     setSubmitting(true);
     try {
       await createSessionType({ name: name.trim(), colorKey });
       setName('');
       await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur inattendue');
     } finally {
       setSubmitting(false);
     }
@@ -56,7 +60,8 @@ export default function TypesScreen() {
         <Card className="gap-3">
           <TextField label="Nom" value={name} onChangeText={setName} placeholder="Push, Legs..." />
           <ColorPicker value={colorKey} onChange={setColorKey} />
-          <Button title="Ajouter" onPress={handleAdd} disabled={submitting || !name.trim()} />
+          {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+          <Button title="Ajouter" onPress={handleAdd} loading={submitting} disabled={submitting || !name.trim()} />
         </Card>
 
         {types.length === 0 ? (

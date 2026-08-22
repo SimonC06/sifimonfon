@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { ChevronLeft, ChevronRight, Utensils } from 'lucide-react-native';
 
-import { Button, Card, EmptyState, GoalCard, ListRow, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, GoalCard, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
 import type { FoodEntry } from '@/data/dto/foodEntryDto';
 import { createFoodEntry, deleteFoodEntry, listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository';
 import { getMyProfile } from '@/data/repositories/profileRepository';
@@ -18,6 +18,8 @@ export default function NutritionScreen() {
   const [proteinPerKg, setProteinPerKgState] = useState(1.8);
   const [name, setName] = useState('');
   const [protein, setProtein] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const refreshEntries = useCallback(async () => {
     setEntries(await listFoodEntriesForDate(toDateKey(date)));
@@ -38,12 +40,23 @@ export default function NutritionScreen() {
   const target = latestWeightKg ? Math.round(latestWeightKg * proteinPerKg) : null;
 
   async function handleAddFood() {
+    setError(null);
     const proteinValue = Number(protein.replace(',', '.'));
-    if (!name.trim() || Number.isNaN(proteinValue)) return;
-    await createFoodEntry({ date: toDateKey(date), name: name.trim(), proteinGrams: proteinValue });
-    setName('');
-    setProtein('');
-    await refreshEntries();
+    if (!name.trim() || Number.isNaN(proteinValue)) {
+      setError('Aliment ou grammes de protéines invalide');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await createFoodEntry({ date: toDateKey(date), name: name.trim(), proteinGrams: proteinValue });
+      setName('');
+      setProtein('');
+      await refreshEntries();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur inattendue');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function handleDeleteFood(id: string) {
@@ -95,7 +108,8 @@ export default function NutritionScreen() {
         <Card className="gap-3">
           <TextField label="Aliment" value={name} onChangeText={setName} placeholder="Blanc de poulet 150g" />
           <TextField label="Protéines" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" suffix="g" />
-          <Button title="Ajouter" onPress={handleAddFood} disabled={!name.trim() || !protein} />
+          {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+          <Button title="Ajouter" onPress={handleAddFood} loading={submitting} disabled={submitting || !name.trim() || !protein} />
         </Card>
       </ScrollView>
     </SafeAreaView>
