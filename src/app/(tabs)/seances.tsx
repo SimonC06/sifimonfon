@@ -4,11 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { Check, Dumbbell, MapPin } from 'lucide-react-native';
 
-import { Button, Card, EmptyState, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, Chip, EmptyState, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import { DatePickerField } from '@/components/DatePickerField';
 import type { Gym } from '@/data/dto/gymDto';
 import type { SessionType } from '@/data/dto/sessionTypeDto';
-import type { WorkoutSession } from '@/data/dto/workoutSessionDto';
+import { DURATION_OPTIONS_MINUTES, durationLabel, type WorkoutSession } from '@/data/dto/workoutSessionDto';
 import { listGyms } from '@/data/repositories/gymRepository';
 import { listSessionTypes } from '@/data/repositories/sessionTypeRepository';
 import {
@@ -27,6 +27,7 @@ export default function SeancesScreen() {
   const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
   const [selectedGymId, setSelectedGymId] = useState<string | null>(null);
+  const [durationMinutes, setDurationMinutes] = useState(60);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +62,7 @@ export default function SeancesScreen() {
         date: toDateKey(date),
         sessionTypeId: selectedTypeId,
         gymId: selectedGymId,
+        durationMinutes,
         notes: notes.trim(),
       });
       setNotes('');
@@ -135,6 +137,20 @@ export default function SeancesScreen() {
             </View>
 
             <View>
+              <SectionHeader title="Durée" />
+              <View className="flex-row flex-wrap gap-2">
+                {DURATION_OPTIONS_MINUTES.map((minutes) => (
+                  <Chip
+                    key={minutes}
+                    label={durationLabel(minutes)}
+                    selected={durationMinutes === minutes}
+                    onPress={() => setDurationMinutes(minutes)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View>
               <SectionHeader title="Notes" />
               <Card>
                 <TextField label="Notes" value={notes} onChangeText={setNotes} placeholder="Optionnel" />
@@ -158,7 +174,7 @@ export default function SeancesScreen() {
             {sessions.map((session, i) => {
               const type = session.sessionTypeId ? typesById.get(session.sessionTypeId) : undefined;
               const gym = gymsById.get(session.gymId);
-              const subtitleParts = [fullDateLabel(new Date(session.date + 'T00:00:00'))];
+              const subtitleParts = [fullDateLabel(new Date(session.date + 'T00:00:00')), durationLabel(session.durationMinutes)];
               if (gym) subtitleParts.push(gym.name);
               if (session.notes) subtitleParts.push(session.notes);
 

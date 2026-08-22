@@ -35,6 +35,7 @@ export async function createWorkoutSession(input: CreateWorkoutSessionInput): Pr
       date: parsed.data.date,
       session_type_id: parsed.data.sessionTypeId,
       gym_id: parsed.data.gymId,
+      duration_minutes: parsed.data.durationMinutes,
       notes: parsed.data.notes,
     })
     .select()
