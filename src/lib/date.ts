@@ -20,6 +20,12 @@ export function addMonths(date: Date, months: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + months, 1);
 }
 
+/** Lundi de la semaine contenant `date`. */
+export function startOfWeek(date: Date): Date {
+  const weekday = (date.getDay() + 6) % 7; // 0 = lundi
+  return addDays(date, -weekday);
+}
+
 /** Grille de jours (lundi -> dimanche) couvrant le mois, complétée par les jours des mois voisins. */
 export function monthGridDays(monthAnchor: Date): Date[] {
   const firstOfMonth = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), 1);
