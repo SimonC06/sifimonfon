@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Scale } from 'lucide-react-native';
 
+import { PageTitle } from '@/components/PageTitle';
 import { BarSparkline, Button, Card, EmptyState, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import type { WeightEntry } from '@/data/dto/weightEntryDto';
 import { deleteWeightEntry, listWeightEntries, setWeight } from '@/data/repositories/weightEntryRepository';
@@ -56,7 +57,7 @@ export default function WeightScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
       <ScrollView className="flex-1 px-4 pt-4" contentContainerClassName="pb-6 gap-4">
-        <Text className="font-bold text-h1 text-text dark:text-text-dark">Poids du jour</Text>
+        <PageTitle>Poids du jour</PageTitle>
 
         <Card className="gap-3">
           <TextField label="Poids" value={weightInput} onChangeText={setWeightInput} keyboardType="decimal-pad" suffix="kg" />

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { ChevronLeft, ChevronRight, Minus, Plus, Utensils } from 'lucide-react-native';
 
+import { PageTitle } from '@/components/PageTitle';
 import { Button, Card, EmptyState, GoalCard, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import type { FoodEntry } from '@/data/dto/foodEntryDto';
 import type { FoodType } from '@/data/dto/foodTypeDto';
@@ -132,7 +133,9 @@ export default function NutritionScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
-      <ScrollView className="flex-1 px-4 pt-2" contentContainerClassName="pb-6 gap-4">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerClassName="pb-6 gap-4">
+        <PageTitle>Nutrition</PageTitle>
+
         <View className="flex-row items-center justify-between">
           <Pressable onPress={() => setDate((d) => addDays(d, -1))} hitSlop={8}>
             <ChevronLeft size={24} color="#6E7268" />

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, ScrollView, Text } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 
+import { PageTitle } from '@/components/PageTitle';
 import { Button, Card, ListRow } from '@/components/ui';
 import { useThemeColors } from '@/theme';
 import { signOut } from '@/data/repositories/authRepository';
@@ -40,7 +41,7 @@ export default function SettingsMenuScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
       <ScrollView className="flex-1 px-4 pt-4" contentContainerClassName="pb-6 gap-6">
-        <Text className="font-bold text-h1 text-text dark:text-text-dark">Réglages</Text>
+        <PageTitle>Réglages</PageTitle>
 
         <Card padded={false} className="overflow-hidden">
           {ITEMS.map((item, i) => (

@@ -1,10 +1,11 @@
 import { useFocusEffect } from "expo-router";
 import { Check, Dumbbell, MapPin } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { DatePickerField } from "@/components/DatePickerField";
+import { PageTitle } from "@/components/PageTitle";
 import {
   Button,
   Card,
@@ -102,9 +103,7 @@ export default function SeancesScreen() {
         className="flex-1 px-4 pt-4"
         contentContainerClassName="pb-6 gap-4"
       >
-        <Text className="font-bold text-h1 text-text dark:text-text-dark">
-          Séances
-        </Text>
+        <PageTitle>Séances</PageTitle>
 
         <Segmented options={["Séances", "Ajouter"]} value={view} onChange={(v) => setView(v as "Séances" | "Ajouter")} />
 
