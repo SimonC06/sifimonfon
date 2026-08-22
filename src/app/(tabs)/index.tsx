@@ -14,9 +14,9 @@ import { listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository'
 import { getMyProfile } from '@/data/repositories/profileRepository';
 import { listSessionTypes } from '@/data/repositories/sessionTypeRepository';
 import { listWeightEntries } from '@/data/repositories/weightEntryRepository';
-import { listWorkoutSessionsInRange } from '@/data/repositories/workoutSessionRepository';
+import { getFirstWorkoutSessionDate, listWorkoutSessionsInRange } from '@/data/repositories/workoutSessionRepository';
 import { sessionColors, type SessionColorKey } from '@/theme';
-import { addDays, fullDateLabel, isSameDay, startOfWeek, toDateKey } from '@/lib/date';
+import { addDays, fromDateKey, fullDateLabel, isSameDay, startOfWeek, toDateKey } from '@/lib/date';
 
 function colorFor(key: SessionColorKey | undefined) {
   return key ? sessionColors[key].light : '#9BA093';
@@ -29,6 +29,7 @@ export default function DashboardScreen() {
   const [weightEntries, setWeightEntries] = useState<WeightEntry[]>([]);
   const [sessionsInRange, setSessionsInRange] = useState<WorkoutSession[]>([]);
   const [sessionTypes, setSessionTypes] = useState<SessionType[]>([]);
+  const [firstSessionDate, setFirstSessionDate] = useState<Date | null>(null);
 
   const dateKey = toDateKey(date);
 
@@ -41,6 +42,7 @@ export default function DashboardScreen() {
       listWeightEntries().then(setWeightEntries);
       listSessionTypes().then(setSessionTypes);
       listWorkoutSessionsInRange(start, dateKey).then(setSessionsInRange);
+      getFirstWorkoutSessionDate().then((d) => setFirstSessionDate(d ? fromDateKey(d) : null));
     }, [dateKey, date])
   );
 
@@ -89,7 +91,7 @@ export default function DashboardScreen() {
         <PageTitle>Dashboard</PageTitle>
 
         <Card>
-          <DatePickerField date={date} onChange={setDate} />
+          <DatePickerField date={date} onChange={setDate} minDate={firstSessionDate ?? undefined} />
         </Card>
 
         {proteinGoal === null ? (
