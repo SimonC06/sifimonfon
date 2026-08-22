@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { ChevronLeft, ChevronRight, Utensils } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Minus, Plus, Utensils } from 'lucide-react-native';
 
-import { Button, Card, Chip, EmptyState, GoalCard, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, GoalCard, InlineAlert, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import type { FoodEntry } from '@/data/dto/foodEntryDto';
 import type { FoodType } from '@/data/dto/foodTypeDto';
 import { createFoodEntry, deleteFoodEntry, listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository';
@@ -12,6 +12,54 @@ import { listFoodTypes } from '@/data/repositories/foodTypeRepository';
 import { getMyProfile } from '@/data/repositories/profileRepository';
 import { getLatestWeightEntry } from '@/data/repositories/weightEntryRepository';
 import { addDays, fullDateLabel, isSameDay, toDateKey } from '@/lib/date';
+
+function FavoriteFoodRow({
+  foodType,
+  onAdd,
+  last,
+}: {
+  foodType: FoodType;
+  onAdd: (foodType: FoodType, quantity: number) => void;
+  last?: boolean;
+}) {
+  const [quantity, setQuantity] = useState(1);
+
+  return (
+    <ListRow
+      title={foodType.name}
+      subtitle={`${Math.round(foodType.proteinGrams)} g / unité`}
+      last={last}
+      right={
+        <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center gap-1">
+            <Pressable
+              onPress={() => setQuantity((q) => Math.max(1, q - 1))}
+              hitSlop={8}
+              className="h-8 w-8 items-center justify-center rounded-lg bg-surface-alt dark:bg-surface-alt-dark active:opacity-70">
+              <Minus size={16} color="#6E7268" />
+            </Pressable>
+            <Text className="font-mono-bold text-body text-text dark:text-text-dark w-5 text-center">{quantity}</Text>
+            <Pressable
+              onPress={() => setQuantity((q) => q + 1)}
+              hitSlop={8}
+              className="h-8 w-8 items-center justify-center rounded-lg bg-surface-alt dark:bg-surface-alt-dark active:opacity-70">
+              <Plus size={16} color="#6E7268" />
+            </Pressable>
+          </View>
+          <Button
+            title="Ajouter"
+            size="sm"
+            variant="secondary"
+            onPress={() => {
+              onAdd(foodType, quantity);
+              setQuantity(1);
+            }}
+          />
+        </View>
+      }
+    />
+  );
+}
 
 export default function NutritionScreen() {
   const [date, setDate] = useState(() => new Date());
@@ -40,13 +88,22 @@ export default function NutritionScreen() {
     }, [])
   );
 
-  function handlePickFoodType(foodType: FoodType) {
-    setName(foodType.name);
-    setProtein(String(foodType.proteinGrams));
-  }
-
   const totalProtein = entries.reduce((sum, e) => sum + e.proteinGrams, 0);
   const target = latestWeightKg ? Math.round(latestWeightKg * proteinPerKg) : null;
+
+  async function handleAddFavorite(foodType: FoodType, quantity: number) {
+    setError(null);
+    try {
+      await createFoodEntry({
+        date: toDateKey(date),
+        name: quantity > 1 ? `${foodType.name} ×${quantity}` : foodType.name,
+        proteinGrams: foodType.proteinGrams * quantity,
+      });
+      await refreshEntries();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Erreur inattendue');
+    }
+  }
 
   async function handleAddFood() {
     setError(null);
@@ -114,19 +171,32 @@ export default function NutritionScreen() {
           </Card>
         )}
 
-        <Card className="gap-3">
-          {foodTypes.length > 0 ? (
-            <View className="flex-row flex-wrap gap-2">
-              {foodTypes.map((foodType) => (
-                <Chip key={foodType.id} label={foodType.name} onPress={() => handlePickFoodType(foodType)} />
+        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+
+        {foodTypes.length > 0 ? (
+          <View>
+            <SectionHeader title="Aliments favoris" />
+            <Card padded={false} className="overflow-hidden">
+              {foodTypes.map((foodType, i) => (
+                <FavoriteFoodRow
+                  key={foodType.id}
+                  foodType={foodType}
+                  onAdd={handleAddFavorite}
+                  last={i === foodTypes.length - 1}
+                />
               ))}
-            </View>
-          ) : null}
-          <TextField label="Aliment" value={name} onChangeText={setName} placeholder="Blanc de poulet 150g" />
-          <TextField label="Protéines" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" suffix="g" />
-          {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
-          <Button title="Ajouter" onPress={handleAddFood} loading={submitting} disabled={submitting || !name.trim() || !protein} />
-        </Card>
+            </Card>
+          </View>
+        ) : null}
+
+        <View>
+          <SectionHeader title="Autre aliment" />
+          <Card className="gap-3">
+            <TextField label="Aliment" value={name} onChangeText={setName} placeholder="Blanc de poulet 150g" />
+            <TextField label="Protéines" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" suffix="g" />
+            <Button title="Ajouter" onPress={handleAddFood} loading={submitting} disabled={submitting || !name.trim() || !protein} />
+          </Card>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
