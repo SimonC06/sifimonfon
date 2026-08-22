@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, Settings, Trash2 } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
+import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react-native';
 
 import type { FoodEntry } from '@/data/dto/foodEntryDto';
 import { createFoodEntry, deleteFoodEntry, listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository';
-import { getMyProfile, setProteinPerKg } from '@/data/repositories/profileRepository';
+import { getMyProfile } from '@/data/repositories/profileRepository';
 import { getLatestWeightEntry } from '@/data/repositories/weightEntryRepository';
 import { addDays, fullDateLabel, isSameDay, toDateKey } from '@/lib/date';
 
@@ -16,8 +17,6 @@ export default function NutritionScreen() {
   const [proteinPerKg, setProteinPerKgState] = useState(1.8);
   const [name, setName] = useState('');
   const [protein, setProtein] = useState('');
-  const [showRatioEditor, setShowRatioEditor] = useState(false);
-  const [ratioInput, setRatioInput] = useState('1.8');
 
   const refreshEntries = useCallback(async () => {
     setEntries(await listFoodEntriesForDate(toDateKey(date)));
@@ -27,13 +26,12 @@ export default function NutritionScreen() {
     refreshEntries();
   }, [refreshEntries]);
 
-  useEffect(() => {
-    getLatestWeightEntry().then((entry) => setLatestWeightKg(entry?.weightKg ?? null));
-    getMyProfile().then((profile) => {
-      setProteinPerKgState(profile.proteinPerKg);
-      setRatioInput(String(profile.proteinPerKg));
-    });
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      getLatestWeightEntry().then((entry) => setLatestWeightKg(entry?.weightKg ?? null));
+      getMyProfile().then((profile) => setProteinPerKgState(profile.proteinPerKg));
+    }, [])
+  );
 
   const totalProtein = entries.reduce((sum, e) => sum + e.proteinGrams, 0);
   const target = latestWeightKg ? latestWeightKg * proteinPerKg : null;
@@ -53,14 +51,6 @@ export default function NutritionScreen() {
     await refreshEntries();
   }
 
-  async function handleSaveRatio() {
-    const value = Number(ratioInput.replace(',', '.'));
-    if (Number.isNaN(value) || value <= 0) return;
-    await setProteinPerKg(value);
-    setProteinPerKgState(value);
-    setShowRatioEditor(false);
-  }
-
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
       <ScrollView className="flex-1 px-4 pt-2" contentContainerClassName="pb-6">
@@ -71,30 +61,10 @@ export default function NutritionScreen() {
           <Text className="text-lg font-bold text-text dark:text-text-dark">
             {isSameDay(date, new Date()) ? "Aujourd'hui" : fullDateLabel(date)}
           </Text>
-          <View className="flex-row gap-3">
-            <Pressable onPress={() => setDate((d) => addDays(d, 1))} hitSlop={8}>
-              <ChevronRight size={24} color="#6B6D7A" />
-            </Pressable>
-            <Pressable onPress={() => setShowRatioEditor((v) => !v)} hitSlop={8}>
-              <Settings size={22} color="#6B6D7A" />
-            </Pressable>
-          </View>
+          <Pressable onPress={() => setDate((d) => addDays(d, 1))} hitSlop={8}>
+            <ChevronRight size={24} color="#6B6D7A" />
+          </Pressable>
         </View>
-
-        {showRatioEditor && (
-          <View className="mb-4 gap-2 bg-surface dark:bg-surface-dark border border-border dark:border-border-dark rounded-lg p-4">
-            <Text className="text-text dark:text-text-dark">Grammes de protéines par kg de poids de corps</Text>
-            <TextInput
-              value={ratioInput}
-              onChangeText={setRatioInput}
-              keyboardType="decimal-pad"
-              className="h-11 px-4 rounded-lg bg-bg dark:bg-bg-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
-            />
-            <Pressable onPress={handleSaveRatio} className="h-10 rounded-lg bg-accent dark:bg-accent-dark items-center justify-center">
-              <Text className="text-onAccent dark:text-onAccent-dark font-semibold">Enregistrer</Text>
-            </Pressable>
-          </View>
-        )}
 
         <View className="bg-surface dark:bg-surface-dark border border-border dark:border-border-dark rounded-lg p-4 mb-4">
           {target === null ? (
