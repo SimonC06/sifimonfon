@@ -4,9 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { ChevronLeft, ChevronRight, Utensils } from 'lucide-react-native';
 
-import { Button, Card, EmptyState, GoalCard, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
+import { Button, Card, Chip, EmptyState, GoalCard, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
 import type { FoodEntry } from '@/data/dto/foodEntryDto';
+import type { FoodType } from '@/data/dto/foodTypeDto';
 import { createFoodEntry, deleteFoodEntry, listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository';
+import { listFoodTypes } from '@/data/repositories/foodTypeRepository';
 import { getMyProfile } from '@/data/repositories/profileRepository';
 import { getLatestWeightEntry } from '@/data/repositories/weightEntryRepository';
 import { addDays, fullDateLabel, isSameDay, toDateKey } from '@/lib/date';
@@ -14,6 +16,7 @@ import { addDays, fullDateLabel, isSameDay, toDateKey } from '@/lib/date';
 export default function NutritionScreen() {
   const [date, setDate] = useState(() => new Date());
   const [entries, setEntries] = useState<FoodEntry[]>([]);
+  const [foodTypes, setFoodTypes] = useState<FoodType[]>([]);
   const [latestWeightKg, setLatestWeightKg] = useState<number | null>(null);
   const [proteinPerKg, setProteinPerKgState] = useState(1.8);
   const [name, setName] = useState('');
@@ -33,8 +36,14 @@ export default function NutritionScreen() {
     useCallback(() => {
       getLatestWeightEntry().then((entry) => setLatestWeightKg(entry?.weightKg ?? null));
       getMyProfile().then((profile) => setProteinPerKgState(profile.proteinPerKg));
+      listFoodTypes().then(setFoodTypes);
     }, [])
   );
+
+  function handlePickFoodType(foodType: FoodType) {
+    setName(foodType.name);
+    setProtein(String(foodType.proteinGrams));
+  }
 
   const totalProtein = entries.reduce((sum, e) => sum + e.proteinGrams, 0);
   const target = latestWeightKg ? Math.round(latestWeightKg * proteinPerKg) : null;
@@ -106,6 +115,13 @@ export default function NutritionScreen() {
         )}
 
         <Card className="gap-3">
+          {foodTypes.length > 0 ? (
+            <View className="flex-row flex-wrap gap-2">
+              {foodTypes.map((foodType) => (
+                <Chip key={foodType.id} label={foodType.name} onPress={() => handlePickFoodType(foodType)} />
+              ))}
+            </View>
+          ) : null}
           <TextField label="Aliment" value={name} onChangeText={setName} placeholder="Blanc de poulet 150g" />
           <TextField label="Protéines" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" suffix="g" />
           {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}

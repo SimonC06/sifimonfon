@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from 'expo-router';
 import { Dumbbell } from 'lucide-react-native';
 
+import { BackHeader } from '@/components/BackHeader';
 import { Button, Card, ColorPicker, EmptyState, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
 import type { SessionType } from '@/data/dto/sessionTypeDto';
 import { createSessionType, deleteSessionType, listSessionTypes } from '@/data/repositories/sessionTypeRepository';
@@ -17,7 +19,7 @@ function TypeRow({ type, onDelete, last }: { type: SessionType; onDelete: () => 
   );
 }
 
-export default function TypesScreen() {
+export default function SessionTypesSettingsScreen() {
   const [types, setTypes] = useState<SessionType[]>([]);
   const [name, setName] = useState('');
   const [colorKey, setColorKey] = useState<SessionColorKey>('orange');
@@ -28,9 +30,11 @@ export default function TypesScreen() {
     setTypes(await listSessionTypes());
   }, []);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   async function handleAdd() {
     setError(null);
@@ -54,8 +58,8 @@ export default function TypesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
-      <View className="px-4 pt-4 gap-4">
-        <Text className="font-bold text-h1 text-text dark:text-text-dark">Types de séance</Text>
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerClassName="pb-6 gap-4">
+        <BackHeader title="Types de séance" />
 
         <Card className="gap-3">
           <TextField label="Nom" value={name} onChangeText={setName} placeholder="Push, Legs..." />
@@ -77,7 +81,7 @@ export default function TypesScreen() {
             ))}
           </Card>
         )}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
