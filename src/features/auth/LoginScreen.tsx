@@ -47,6 +47,8 @@ export function LoginScreen() {
           placeholder="Mot de passe"
           placeholderTextColor="#9A9CAA"
           secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
           className="h-12 px-4 rounded-lg bg-surface dark:bg-surface-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
         />
 
