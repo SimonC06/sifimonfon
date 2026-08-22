@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Utensils } from 'lucide-react-native';
 
+import { Button, Card, EmptyState, GoalCard, ListRow, SwipeToDelete, TextField } from '@/components/ui';
 import type { FoodEntry } from '@/data/dto/foodEntryDto';
 import { createFoodEntry, deleteFoodEntry, listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository';
 import { getMyProfile } from '@/data/repositories/profileRepository';
@@ -34,8 +35,7 @@ export default function NutritionScreen() {
   );
 
   const totalProtein = entries.reduce((sum, e) => sum + e.proteinGrams, 0);
-  const target = latestWeightKg ? latestWeightKg * proteinPerKg : null;
-  const progress = target ? Math.min(1, totalProtein / target) : 0;
+  const target = latestWeightKg ? Math.round(latestWeightKg * proteinPerKg) : null;
 
   async function handleAddFood() {
     const proteinValue = Number(protein.replace(',', '.'));
@@ -53,82 +53,50 @@ export default function NutritionScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
-      <ScrollView className="flex-1 px-4 pt-2" contentContainerClassName="pb-6">
-        <View className="flex-row items-center justify-between mb-4">
+      <ScrollView className="flex-1 px-4 pt-2" contentContainerClassName="pb-6 gap-4">
+        <View className="flex-row items-center justify-between">
           <Pressable onPress={() => setDate((d) => addDays(d, -1))} hitSlop={8}>
-            <ChevronLeft size={24} color="#6B6D7A" />
+            <ChevronLeft size={24} color="#6E7268" />
           </Pressable>
-          <Text className="text-lg font-bold text-text dark:text-text-dark">
+          <Text className="font-semi text-lead text-text dark:text-text-dark">
             {isSameDay(date, new Date()) ? "Aujourd'hui" : fullDateLabel(date)}
           </Text>
           <Pressable onPress={() => setDate((d) => addDays(d, 1))} hitSlop={8}>
-            <ChevronRight size={24} color="#6B6D7A" />
+            <ChevronRight size={24} color="#6E7268" />
           </Pressable>
         </View>
 
-        <View className="bg-surface dark:bg-surface-dark border border-border dark:border-border-dark rounded-lg p-4 mb-4">
-          {target === null ? (
+        {target === null ? (
+          <Card>
             <Text className="text-text dark:text-text-dark">
               Saisis ton poids dans l&apos;onglet Poids pour calculer ton objectif.
             </Text>
-          ) : (
-            <>
-              <Text className="text-text dark:text-text-dark text-base font-semibold mb-2">
-                {Math.round(totalProtein)} g / {Math.round(target)} g de protéines
-              </Text>
-              <View className="h-2 bg-border dark:bg-border-dark rounded-full overflow-hidden">
-                <View style={{ width: `${progress * 100}%` }} className="h-full bg-accent dark:bg-accent-dark" />
-              </View>
-              <Text className="text-muted dark:text-muted-dark text-xs mt-2">
-                Basé sur un poids de {latestWeightKg?.toFixed(1)} kg
-              </Text>
-            </>
-          )}
-        </View>
-
-        {entries.length === 0 ? (
-          <Text className="text-muted dark:text-muted-dark mb-4">Aucun aliment saisi ce jour-là.</Text>
+          </Card>
         ) : (
-          <View className="gap-2 mb-4">
-            {entries.map((entry) => (
-              <View
-                key={entry.id}
-                className="flex-row items-center justify-between bg-surface dark:bg-surface-dark border border-border dark:border-border-dark rounded-lg px-4 py-3">
-                <View>
-                  <Text className="text-text dark:text-text-dark font-medium">{entry.name}</Text>
-                  <Text className="text-muted dark:text-muted-dark text-sm">{Math.round(entry.proteinGrams)} g de protéines</Text>
-                </View>
-                <Pressable onPress={() => handleDeleteFood(entry.id)} hitSlop={8}>
-                  <Trash2 size={18} color="#DC2626" />
-                </Pressable>
-              </View>
-            ))}
-          </View>
+          <GoalCard title="Protéines" value={Math.round(totalProtein)} goal={target} />
         )}
 
-        <View className="gap-2">
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Nom (ex: Blanc de poulet 150g)"
-            placeholderTextColor="#9A9CAA"
-            className="h-11 px-4 rounded-lg bg-surface dark:bg-surface-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
-          />
-          <TextInput
-            value={protein}
-            onChangeText={setProtein}
-            placeholder="Protéines (g)"
-            placeholderTextColor="#9A9CAA"
-            keyboardType="decimal-pad"
-            className="h-11 px-4 rounded-lg bg-surface dark:bg-surface-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
-          />
-          <Pressable
-            onPress={handleAddFood}
-            disabled={!name.trim() || !protein}
-            className="h-11 rounded-lg bg-accent dark:bg-accent-dark items-center justify-center disabled:opacity-50">
-            <Text className="text-onAccent dark:text-onAccent-dark font-semibold">Ajouter</Text>
-          </Pressable>
-        </View>
+        {entries.length === 0 ? (
+          <EmptyState title="Aucun aliment saisi" description="Ajoute ton premier aliment ci-dessous." icon={<Utensils size={20} color="#6E7268" />} />
+        ) : (
+          <Card padded={false} className="overflow-hidden">
+            {entries.map((entry, i) => (
+              <SwipeToDelete key={entry.id} onDelete={() => handleDeleteFood(entry.id)}>
+                <ListRow
+                  title={entry.name}
+                  subtitle={`${Math.round(entry.proteinGrams)} g de protéines`}
+                  last={i === entries.length - 1}
+                />
+              </SwipeToDelete>
+            ))}
+          </Card>
+        )}
+
+        <Card className="gap-3">
+          <TextField label="Aliment" value={name} onChangeText={setName} placeholder="Blanc de poulet 150g" />
+          <TextField label="Protéines" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" suffix="g" />
+          <Button title="Ajouter" onPress={handleAddFood} disabled={!name.trim() || !protein} />
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );

@@ -17,7 +17,7 @@ export async function createSessionType(input: CreateSessionTypeInput): Promise<
 
   const { data, error } = await supabase
     .from('session_types')
-    .insert({ id: generateId(), name: parsed.data.name, color_hex: parsed.data.colorHex })
+    .insert({ id: generateId(), name: parsed.data.name, color_key: parsed.data.colorKey })
     .select()
     .single();
 

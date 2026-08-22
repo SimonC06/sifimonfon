@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LogOut } from 'lucide-react-native';
+import { Link } from 'expo-router';
 
+import { Button, Card, SectionHeader, TextField } from '@/components/ui';
 import { signOut } from '@/data/repositories/authRepository';
 import { getMyProfile, setProteinPerKg } from '@/data/repositories/profileRepository';
 
@@ -44,37 +45,29 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
       <View className="px-4 pt-4 gap-6">
-        <Text className="text-xl font-bold text-text dark:text-text-dark">Réglages</Text>
+        <Text className="font-bold text-h1 text-text dark:text-text-dark">Réglages</Text>
 
-        <View className="gap-2">
-          <Text className="text-text dark:text-text-dark font-semibold">Objectif protéines</Text>
-          <Text className="text-muted dark:text-muted-dark text-sm mb-1">
-            Grammes de protéines par kg de poids de corps, utilisé pour calculer ton objectif journalier.
-          </Text>
-          <View className="flex-row gap-2">
-            <TextInput
+        <View>
+          <SectionHeader title="Objectif protéines" />
+          <Card className="gap-3">
+            <TextField
+              label="Grammes par kg de poids de corps"
               value={ratioInput}
               onChangeText={setRatioInput}
               keyboardType="decimal-pad"
-              className="flex-1 h-11 px-4 rounded-lg bg-surface dark:bg-surface-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
+              hint="Utilisé pour calculer ton objectif journalier."
             />
-            <Pressable
-              onPress={handleSaveRatio}
-              className="px-4 h-11 rounded-lg bg-accent dark:bg-accent-dark items-center justify-center">
-              <Text className="text-onAccent dark:text-onAccent-dark font-semibold">
-                {saved ? 'Enregistré ✓' : 'Enregistrer'}
-              </Text>
-            </Pressable>
-          </View>
+            <Button title={saved ? 'Enregistré ✓' : 'Enregistrer'} onPress={handleSaveRatio} />
+          </Card>
         </View>
 
-        <Pressable
-          onPress={handleSignOut}
-          disabled={signingOut}
-          className="h-11 rounded-lg border border-danger dark:border-danger-dark flex-row items-center justify-center gap-2 disabled:opacity-50">
-          <LogOut size={18} color="#DC2626" />
-          <Text className="text-danger dark:text-danger-dark font-semibold">Se déconnecter</Text>
-        </Pressable>
+        <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} disabled={signingOut} fullWidth />
+
+        {__DEV__ ? (
+          <Link href="/ui-kit" className="text-center text-caption text-muted dark:text-muted-dark mt-4">
+            UI Kit (dev)
+          </Link>
+        ) : null}
       </View>
     </SafeAreaView>
   );

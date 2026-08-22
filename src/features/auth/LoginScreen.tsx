@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Button, InlineAlert, TextField } from '@/components/ui';
 import { signInWithEmailAndPassword, signUpWithEmailAndPassword } from '@/data/repositories/authRepository';
 
 export function LoginScreen() {
@@ -30,48 +31,33 @@ export function LoginScreen() {
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
       <View className="flex-1 justify-center px-6 gap-4">
-        <Text className="text-2xl font-bold text-text dark:text-text-dark mb-2">GymTracker</Text>
+        <Text className="font-bold text-h1 text-text dark:text-text-dark mb-2">GymTracker</Text>
 
-        <TextInput
+        <TextField
+          label="Email"
           value={email}
           onChangeText={setEmail}
-          placeholder="Email"
-          placeholderTextColor="#9A9CAA"
-          autoCapitalize="none"
+          placeholder="toi@exemple.com"
           keyboardType="email-address"
-          className="h-12 px-4 rounded-lg bg-surface dark:bg-surface-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
-        />
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Mot de passe"
-          placeholderTextColor="#9A9CAA"
-          secureTextEntry
           autoCapitalize="none"
-          autoCorrect={false}
-          className="h-12 px-4 rounded-lg bg-surface dark:bg-surface-dark border border-border dark:border-border-dark text-text dark:text-text-dark"
+        />
+        <TextField label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry placeholder="••••••••" />
+
+        {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+
+        <Button
+          title={mode === 'signIn' ? 'Se connecter' : "S'inscrire"}
+          onPress={handleSubmit}
+          disabled={!email || !password}
+          loading={loading}
+          fullWidth
         />
 
-        {error && <Text className="text-danger dark:text-danger-dark">{error}</Text>}
-
-        <Pressable
-          onPress={handleSubmit}
-          disabled={loading || !email || !password}
-          className="h-12 rounded-lg bg-accent dark:bg-accent-dark items-center justify-center disabled:opacity-50">
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text className="text-onAccent dark:text-onAccent-dark font-semibold">
-              {mode === 'signIn' ? 'Se connecter' : "S'inscrire"}
-            </Text>
-          )}
-        </Pressable>
-
-        <Pressable onPress={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
-          <Text className="text-accent dark:text-accent-dark text-center">
-            {mode === 'signIn' ? "Pas de compte ? S'inscrire" : 'Déjà un compte ? Se connecter'}
-          </Text>
-        </Pressable>
+        <Button
+          title={mode === 'signIn' ? "Pas de compte ? S'inscrire" : 'Déjà un compte ? Se connecter'}
+          variant="ghost"
+          onPress={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}
+        />
       </View>
     </SafeAreaView>
   );

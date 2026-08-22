@@ -1,19 +1,18 @@
 import { Tabs } from 'expo-router';
 import { Calendar, Dumbbell, Scale, Settings, Utensils } from 'lucide-react-native';
-import { useColorScheme } from 'react-native';
+
+import { useThemeColors } from '@/theme';
 
 export default function TabsLayout() {
-  const scheme = useColorScheme();
-  const activeColor = scheme === 'dark' ? '#818CF8' : '#4F46E5';
-  const inactiveColor = scheme === 'dark' ? '#9A9CAA' : '#6B6D7A';
+  const c = useThemeColors();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: activeColor,
-        tabBarInactiveTintColor: inactiveColor,
-        tabBarStyle: { backgroundColor: scheme === 'dark' ? '#1B1E24' : '#FFFFFF' },
+        tabBarActiveTintColor: c.accent,
+        tabBarInactiveTintColor: c.muted,
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },
       }}>
       <Tabs.Screen
         name="index"
