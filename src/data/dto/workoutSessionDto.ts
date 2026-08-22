@@ -2,7 +2,7 @@ export interface WorkoutSession {
   id: string;
   date: string; // YYYY-MM-DD
   sessionTypeId: string | null;
-  gymId: string | null;
+  gymId: string;
   notes: string;
 }
 
@@ -10,7 +10,7 @@ interface WorkoutSessionRow {
   id: string;
   date: string;
   session_type_id: string | null;
-  gym_id: string | null;
+  gym_id: string;
   notes: string;
 }
 

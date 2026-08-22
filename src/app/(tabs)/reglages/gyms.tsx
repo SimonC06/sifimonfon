@@ -43,8 +43,13 @@ export default function GymsSettingsScreen() {
   }
 
   async function handleDelete(id: string) {
-    await deleteGym(id);
-    await refresh();
+    setError(null);
+    try {
+      await deleteGym(id);
+      await refresh();
+    } catch {
+      setError('Cette salle est utilisée par au moins une séance, impossible de la supprimer.');
+    }
   }
 
   return (
