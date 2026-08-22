@@ -15,9 +15,13 @@ import { getMyProfile } from '@/data/repositories/profileRepository';
 import { listGyms } from '@/data/repositories/gymRepository';
 import { listSessionTypes } from '@/data/repositories/sessionTypeRepository';
 import { listWeightEntries } from '@/data/repositories/weightEntryRepository';
-import { listWorkoutSessionsInRange } from '@/data/repositories/workoutSessionRepository';
+import { getFirstWorkoutSessionDate, listWorkoutSessionsInRange } from '@/data/repositories/workoutSessionRepository';
 import { sessionColors, useThemeColors, type SessionColorKey } from '@/theme';
-import { fullDateLabel, isSameDay, monthGridDays, monthLabel, toDateKey } from '@/lib/date';
+import { fromDateKey, fullDateLabel, isSameDay, monthGridDays, monthLabel, toDateKey } from '@/lib/date';
+
+function monthKey(date: Date): number {
+  return date.getFullYear() * 12 + date.getMonth();
+}
 
 function colorFor(key: SessionColorKey | undefined) {
   return key ? sessionColors[key].light : '#9BA093';
@@ -33,6 +37,7 @@ export default function RecapScreen() {
   const [foodEntriesInMonth, setFoodEntriesInMonth] = useState<{ date: string; proteinGrams: number }[]>([]);
   const [weightEntries, setWeightEntries] = useState<WeightEntry[]>([]);
   const [proteinPerKg, setProteinPerKg] = useState(1.8);
+  const [firstSessionMonth, setFirstSessionMonth] = useState<Date | null>(null);
 
   const days = useMemo(() => monthGridDays(monthAnchor), [monthAnchor]);
 
@@ -50,8 +55,11 @@ export default function RecapScreen() {
       listWeightEntries().then(setWeightEntries);
       listWorkoutSessionsInRange(gridStart, gridEnd).then(setSessionsInGrid);
       listFoodEntriesInRange(monthStart, monthEnd).then(setFoodEntriesInMonth);
+      getFirstWorkoutSessionDate().then((date) => setFirstSessionMonth(date ? fromDateKey(date.slice(0, 8) + '01') : null));
     }, [monthAnchor])
   );
+
+  const canGoToPreviousMonth = !firstSessionMonth || monthKey(monthAnchor) > monthKey(firstSessionMonth);
 
   const typesById = useMemo(() => new Map(sessionTypes.map((t) => [t.id, t])), [sessionTypes]);
   const gymsById = useMemo(() => new Map(gyms.map((g) => [g.id, g])), [gyms]);
@@ -121,7 +129,11 @@ export default function RecapScreen() {
 
         <View>
           <View className="flex-row items-center justify-between px-1 mb-2">
-            <Pressable onPress={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))} hitSlop={8}>
+            <Pressable
+              onPress={() => setMonthAnchor((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
+              disabled={!canGoToPreviousMonth}
+              hitSlop={8}
+              className={!canGoToPreviousMonth ? 'opacity-30' : undefined}>
               <ChevronLeft size={22} color={c.muted} />
             </Pressable>
             <Text className="font-semi text-body text-text dark:text-text-dark">{monthLabel(monthAnchor)}</Text>

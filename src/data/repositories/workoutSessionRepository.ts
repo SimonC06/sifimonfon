@@ -24,6 +24,19 @@ export async function listAllWorkoutSessions(): Promise<WorkoutSession[]> {
   return data.map(workoutSessionDto);
 }
 
+/** Date (YYYY-MM-DD) de la toute première séance jamais enregistrée, ou null si aucune. */
+export async function getFirstWorkoutSessionDate(): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('workout_sessions')
+    .select('date')
+    .order('date', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw toAppError(error);
+  return data?.date ?? null;
+}
+
 export async function createWorkoutSession(input: CreateWorkoutSessionInput): Promise<WorkoutSession> {
   const parsed = createWorkoutSessionInputSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(undefined, { cause: parsed.error });
