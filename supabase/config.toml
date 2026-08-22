@@ -1,0 +1,4 @@
+# Config CLI Supabase — utilisé par `supabase link` / `supabase db push`
+# pour appliquer les migrations à un projet Supabase distant. Pas de stack
+# locale (Docker non disponible dans cet environnement de dev).
+project_id = "gymtracker"
