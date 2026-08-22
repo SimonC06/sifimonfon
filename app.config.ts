@@ -28,6 +28,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-secure-store',
+    'expo-font',
+    'expo-image',
+    'expo-status-bar',
+    'expo-web-browser',
     [
       'expo-splash-screen',
       {
