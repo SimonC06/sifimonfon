@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
+import { useColorScheme } from 'nativewind';
 import { ChevronRight } from 'lucide-react-native';
 
 import { PageTitle } from '@/components/PageTitle';
-import { Button, Card, ListRow } from '@/components/ui';
+import { Button, Card, ListRow, SectionHeader, Segmented } from '@/components/ui';
 import { useThemeColors } from '@/theme';
 import { signOut } from '@/data/repositories/authRepository';
+import { loadThemePreference, saveThemePreference, type ThemePreference } from '@/lib/themePreference';
 
 const ITEMS = [
   { href: '/reglages/protein', title: 'Objectif protéines', subtitle: 'Grammes par kg de poids de corps' },
@@ -16,9 +18,28 @@ const ITEMS = [
   { href: '/reglages/food-types', title: 'Types d’aliments', subtitle: 'Aliments habituels et leurs protéines' },
 ] as const;
 
+const THEME_OPTIONS: { label: string; value: ThemePreference }[] = [
+  { label: 'Système', value: 'system' },
+  { label: 'Clair', value: 'light' },
+  { label: 'Sombre', value: 'dark' },
+];
+
 export default function SettingsMenuScreen() {
   const c = useThemeColors();
+  const { setColorScheme } = useColorScheme();
   const [signingOut, setSigningOut] = useState(false);
+  const [themePreference, setThemePreference] = useState<ThemePreference>('system');
+
+  useEffect(() => {
+    loadThemePreference().then(setThemePreference);
+  }, []);
+
+  function handleChangeTheme(label: string) {
+    const preference = THEME_OPTIONS.find((o) => o.label === label)?.value ?? 'system';
+    setThemePreference(preference);
+    setColorScheme(preference);
+    saveThemePreference(preference);
+  }
 
   async function handleSignOut() {
     Alert.alert('Se déconnecter', 'Tu vas devoir te reconnecter pour retrouver tes données.', [
@@ -56,13 +77,16 @@ export default function SettingsMenuScreen() {
           ))}
         </Card>
 
-        <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} loading={signingOut} disabled={signingOut} fullWidth />
+        <View>
+          <SectionHeader title="Apparence" />
+          <Segmented
+            options={THEME_OPTIONS.map((o) => o.label)}
+            value={THEME_OPTIONS.find((o) => o.value === themePreference)?.label ?? 'Système'}
+            onChange={handleChangeTheme}
+          />
+        </View>
 
-        {__DEV__ ? (
-          <Link href="/ui-kit" className="text-center text-caption text-muted dark:text-muted-dark">
-            UI Kit (dev)
-          </Link>
-        ) : null}
+        <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} loading={signingOut} disabled={signingOut} fullWidth />
       </ScrollView>
     </SafeAreaView>
   );
