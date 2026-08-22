@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
-import { Check, Dumbbell, MapPin } from "lucide-react-native";
-import { useCallback, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Check, Clock, Dumbbell, MapPin } from "lucide-react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { DatePickerField } from "@/components/DatePickerField";
@@ -32,8 +32,60 @@ import {
   deleteWorkoutSession,
   listAllWorkoutSessions,
 } from "@/data/repositories/workoutSessionRepository";
-import { fullDateLabel, toDateKey } from "@/lib/date";
+import { cn } from "@/lib/cn";
+import { addDays, fromDateKey, fullDateLabel, toDateKey } from "@/lib/date";
 import { sessionColors, useThemeColors } from "@/theme";
+
+function dateGroupLabel(dateKey: string): string {
+  if (dateKey === toDateKey(new Date())) return "Aujourd'hui";
+  if (dateKey === toDateKey(addDays(new Date(), -1))) return 'Hier';
+  return fullDateLabel(fromDateKey(dateKey));
+}
+
+function SessionRow({
+  session,
+  type,
+  gym,
+  onDelete,
+  last,
+}: {
+  session: WorkoutSession;
+  type: SessionType | undefined;
+  gym: Gym | undefined;
+  onDelete: () => void;
+  last?: boolean;
+}) {
+  const c = useThemeColors();
+  const color = type ? sessionColors[type.colorKey].light : c.faint;
+
+  return (
+    <SwipeToDelete onDelete={onDelete}>
+      <View className={cn('flex-row gap-3 px-3 py-3', !last && 'border-b border-border dark:border-border-dark')}>
+        <View className="w-1 self-stretch rounded-pill" style={{ backgroundColor: color }} />
+        <View className="flex-1 gap-1">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="font-semi text-body text-text dark:text-text-dark">{type?.name ?? 'Sans type'}</Text>
+            <View className="flex-row items-center gap-1">
+              <Clock size={13} color={c.muted} />
+              <Text className="font-mono text-caption text-muted dark:text-muted-dark">
+                {durationLabel(session.durationMinutes)}
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row items-center gap-1">
+            <MapPin size={13} color={c.muted} />
+            <Text className="font-sans text-small text-muted dark:text-muted-dark">
+              {gym ? `${gym.name} · ${gym.city}` : 'Sans salle'}
+            </Text>
+          </View>
+          {session.notes ? (
+            <Text className="font-sans text-small text-muted dark:text-muted-dark">{session.notes}</Text>
+          ) : null}
+        </View>
+      </View>
+    </SwipeToDelete>
+  );
+}
 
 export default function SeancesScreen() {
   const c = useThemeColors();
@@ -69,6 +121,16 @@ export default function SeancesScreen() {
 
   const typesById = new Map(sessionTypes.map((t) => [t.id, t]));
   const gymsById = new Map(gyms.map((g) => [g.id, g]));
+
+  const groupedSessions = useMemo(() => {
+    const groups: { dateKey: string; sessions: WorkoutSession[] }[] = [];
+    for (const session of sessions) {
+      const lastGroup = groups.at(-1);
+      if (lastGroup && lastGroup.dateKey === session.date) lastGroup.sessions.push(session);
+      else groups.push({ dateKey: session.date, sessions: [session] });
+    }
+    return groups;
+  }, [sessions]);
 
   async function handleAdd() {
     setError(null);
@@ -210,36 +272,27 @@ export default function SeancesScreen() {
             icon={<Dumbbell size={20} color="#6E7268" />}
           />
         ) : (
-          <Card padded={false} className="overflow-hidden">
-            {sessions.map((session, i) => {
-              const type = session.sessionTypeId
-                ? typesById.get(session.sessionTypeId)
-                : undefined;
-              const gym = gymsById.get(session.gymId);
-              const subtitleParts = [
-                fullDateLabel(new Date(session.date + "T00:00:00")),
-                durationLabel(session.durationMinutes),
-              ];
-              if (gym) subtitleParts.push(gym.name);
-              if (session.notes) subtitleParts.push(session.notes);
-
-              return (
-                <SwipeToDelete
-                  key={session.id}
-                  onDelete={() => handleDelete(session.id)}
-                >
-                  <ListRow
-                    title={type?.name ?? "Sans type"}
-                    subtitle={subtitleParts.join(" · ")}
-                    accentColor={
-                      type ? sessionColors[type.colorKey].light : undefined
-                    }
-                    last={i === sessions.length - 1}
-                  />
-                </SwipeToDelete>
-              );
-            })}
-          </Card>
+          <View className="gap-4">
+            {groupedSessions.map((group) => (
+              <View key={group.dateKey}>
+                <Text className="font-mono text-micro uppercase tracking-[1.2px] text-muted dark:text-muted-dark mb-1.5 px-1">
+                  {dateGroupLabel(group.dateKey)}
+                </Text>
+                <Card padded={false} className="overflow-hidden">
+                  {group.sessions.map((session, i) => (
+                    <SessionRow
+                      key={session.id}
+                      session={session}
+                      type={session.sessionTypeId ? typesById.get(session.sessionTypeId) : undefined}
+                      gym={gymsById.get(session.gymId)}
+                      onDelete={() => handleDelete(session.id)}
+                      last={i === group.sessions.length - 1}
+                    />
+                  ))}
+                </Card>
+              </View>
+            ))}
+          </View>
         )}
       </ScrollView>
     </SafeAreaView>
