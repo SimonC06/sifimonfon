@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Dumbbell, LayoutDashboard, Scale, Settings, Utensils } from 'lucide-react-native';
+import { Calendar, Dumbbell, LayoutDashboard, Scale, Settings, Utensils } from 'lucide-react-native';
 
 import { useThemeColors } from '@/theme';
 
@@ -17,6 +17,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{ title: 'Dashboard', tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} /> }}
+      />
+      <Tabs.Screen
+        name="recap"
+        options={{ title: 'Récap', tabBarIcon: ({ color, size }) => <Calendar color={color} size={size} /> }}
       />
       <Tabs.Screen
         name="seances"

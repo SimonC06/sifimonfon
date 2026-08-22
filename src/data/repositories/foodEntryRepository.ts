@@ -11,6 +11,18 @@ export async function listFoodEntriesForDate(date: string): Promise<FoodEntry[]>
   return data.map(foodEntryDto);
 }
 
+export async function listFoodEntriesInRange(start: string, end: string): Promise<FoodEntry[]> {
+  const { data, error } = await supabase
+    .from('food_entries')
+    .select('*')
+    .gte('date', start)
+    .lte('date', end)
+    .order('date');
+
+  if (error) throw toAppError(error);
+  return data.map(foodEntryDto);
+}
+
 export async function createFoodEntry(input: CreateFoodEntryInput): Promise<FoodEntry> {
   const parsed = createFoodEntryInputSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(undefined, { cause: parsed.error });
