@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
-import { ChevronLeft, ChevronRight, Dumbbell } from 'lucide-react-native';
+import { Dumbbell } from 'lucide-react-native';
 
 import { Button, Card, Chip, EmptyState, InlineAlert, ListRow, SwipeToDelete, TextField } from '@/components/ui';
+import { DatePickerField } from '@/components/DatePickerField';
 import type { Gym } from '@/data/dto/gymDto';
 import type { SessionType } from '@/data/dto/sessionTypeDto';
 import type { WorkoutSession } from '@/data/dto/workoutSessionDto';
@@ -16,7 +17,7 @@ import {
   listAllWorkoutSessions,
 } from '@/data/repositories/workoutSessionRepository';
 import { sessionColors } from '@/theme';
-import { addDays, fullDateLabel, isSameDay, toDateKey } from '@/lib/date';
+import { fullDateLabel, toDateKey } from '@/lib/date';
 
 export default function SeancesScreen() {
   const [date, setDate] = useState(() => new Date());
@@ -83,17 +84,7 @@ export default function SeancesScreen() {
           />
         ) : (
           <Card className="gap-3">
-            <View className="flex-row items-center justify-between">
-              <Pressable onPress={() => setDate((d) => addDays(d, -1))} hitSlop={8}>
-                <ChevronLeft size={22} color="#6E7268" />
-              </Pressable>
-              <Text className="font-semi text-body text-text dark:text-text-dark">
-                {isSameDay(date, new Date()) ? "Aujourd'hui" : fullDateLabel(date)}
-              </Text>
-              <Pressable onPress={() => setDate((d) => addDays(d, 1))} hitSlop={8}>
-                <ChevronRight size={22} color="#6E7268" />
-              </Pressable>
-            </View>
+            <DatePickerField date={date} onChange={setDate} />
 
             <View className="flex-row flex-wrap gap-2">
               {sessionTypes.map((type) => (
