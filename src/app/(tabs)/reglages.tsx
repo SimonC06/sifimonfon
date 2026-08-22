@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
+import { MapPin } from 'lucide-react-native';
 
-import { Button, Card, SectionHeader, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, ListRow, SectionHeader, SwipeToDelete, TextField } from '@/components/ui';
 import { signOut } from '@/data/repositories/authRepository';
+import type { Gym } from '@/data/dto/gymDto';
+import { createGym, deleteGym, listGyms } from '@/data/repositories/gymRepository';
 import { getMyProfile, setProteinPerKg } from '@/data/repositories/profileRepository';
 
 export default function SettingsScreen() {
@@ -12,9 +15,17 @@ export default function SettingsScreen() {
   const [saved, setSaved] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  useEffect(() => {
-    getMyProfile().then((profile) => setRatioInput(String(profile.proteinPerKg)));
-  }, []);
+  const [gyms, setGyms] = useState<Gym[]>([]);
+  const [gymName, setGymName] = useState('');
+  const [gymCity, setGymCity] = useState('');
+  const [addingGym, setAddingGym] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      getMyProfile().then((profile) => setRatioInput(String(profile.proteinPerKg)));
+      listGyms().then(setGyms);
+    }, [])
+  );
 
   async function handleSaveRatio() {
     const value = Number(ratioInput.replace(',', '.'));
@@ -22,6 +33,24 @@ export default function SettingsScreen() {
     await setProteinPerKg(value);
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
+  }
+
+  async function handleAddGym() {
+    if (!gymName.trim() || !gymCity.trim()) return;
+    setAddingGym(true);
+    try {
+      await createGym({ name: gymName.trim(), city: gymCity.trim() });
+      setGymName('');
+      setGymCity('');
+      setGyms(await listGyms());
+    } finally {
+      setAddingGym(false);
+    }
+  }
+
+  async function handleDeleteGym(id: string) {
+    await deleteGym(id);
+    setGyms(await listGyms());
   }
 
   async function handleSignOut() {
@@ -44,7 +73,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg dark:bg-bg-dark">
-      <View className="px-4 pt-4 gap-6">
+      <ScrollView className="flex-1 px-4 pt-4" contentContainerClassName="pb-6 gap-6">
         <Text className="font-bold text-h1 text-text dark:text-text-dark">Réglages</Text>
 
         <View>
@@ -61,14 +90,39 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        <View>
+          <SectionHeader title="Mes salles de sport" />
+          <Card className="gap-3">
+            <TextField label="Nom" value={gymName} onChangeText={setGymName} placeholder="Basic-Fit" />
+            <TextField label="Ville" value={gymCity} onChangeText={setGymCity} placeholder="Lyon" />
+            <Button title="Ajouter" onPress={handleAddGym} disabled={addingGym || !gymName.trim() || !gymCity.trim()} />
+          </Card>
+
+          {gyms.length === 0 ? (
+            <EmptyState
+              title="Aucune salle enregistrée"
+              description="Ajoute-en une ci-dessus pour la retrouver dans l'onglet Séances."
+              icon={<MapPin size={20} color="#6E7268" />}
+            />
+          ) : (
+            <Card padded={false} className="overflow-hidden mt-3">
+              {gyms.map((gym, i) => (
+                <SwipeToDelete key={gym.id} onDelete={() => handleDeleteGym(gym.id)}>
+                  <ListRow title={gym.name} subtitle={gym.city} last={i === gyms.length - 1} />
+                </SwipeToDelete>
+              ))}
+            </Card>
+          )}
+        </View>
+
         <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} disabled={signingOut} fullWidth />
 
         {__DEV__ ? (
-          <Link href="/ui-kit" className="text-center text-caption text-muted dark:text-muted-dark mt-4">
+          <Link href="/ui-kit" className="text-center text-caption text-muted dark:text-muted-dark">
             UI Kit (dev)
           </Link>
         ) : null}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

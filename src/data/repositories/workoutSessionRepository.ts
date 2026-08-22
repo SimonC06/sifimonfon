@@ -16,6 +16,14 @@ export async function listWorkoutSessionsInRange(start: string, end: string): Pr
   return data.map(workoutSessionDto);
 }
 
+/** Journal complet, du plus récent au plus ancien. */
+export async function listAllWorkoutSessions(): Promise<WorkoutSession[]> {
+  const { data, error } = await supabase.from('workout_sessions').select('*').order('date', { ascending: false });
+
+  if (error) throw toAppError(error);
+  return data.map(workoutSessionDto);
+}
+
 export async function createWorkoutSession(input: CreateWorkoutSessionInput): Promise<WorkoutSession> {
   const parsed = createWorkoutSessionInputSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(undefined, { cause: parsed.error });
@@ -26,6 +34,7 @@ export async function createWorkoutSession(input: CreateWorkoutSessionInput): Pr
       id: generateId(),
       date: parsed.data.date,
       session_type_id: parsed.data.sessionTypeId,
+      gym_id: parsed.data.gymId,
       notes: parsed.data.notes,
     })
     .select()
