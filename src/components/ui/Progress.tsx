@@ -49,19 +49,35 @@ export function GoalCard({
 
 /** Barres verticales — courbe de poids sur N jours, sans dépendance externe. */
 export function BarSparkline({
-  data, highlightLast = 2, height = 74,
-}: { data: number[]; highlightLast?: number; height?: number }) {
+  data, highlightLast = 2, height = 74, unit = 'kg', showValues = true,
+}: { data: number[]; highlightLast?: number; height?: number; unit?: string; showValues?: boolean }) {
   const min = Math.min(...data), max = Math.max(...data), span = max - min || 1;
+  const latest = data[data.length - 1];
   return (
-    <View className="flex-row items-end gap-1" style={{ height }}>
-      {data.map((d, i) => (
-        <View
-          key={i}
-          className={cn('flex-1 rounded-[3px]',
-            i >= data.length - highlightLast ? 'bg-accent dark:bg-accent-dark' : 'bg-border dark:bg-border-dark')}
-          style={{ height: `${25 + ((d - min) / span) * 75}%` }}
-        />
-      ))}
+    <View className="gap-1.5">
+      <View className="flex-row items-end gap-1" style={{ height }}>
+        {data.map((d, i) => (
+          <View
+            key={i}
+            className={cn('flex-1 rounded-[3px]',
+              i >= data.length - highlightLast ? 'bg-accent dark:bg-accent-dark' : 'bg-border dark:bg-border-dark')}
+            style={{ height: `${25 + ((d - min) / span) * 75}%` }}
+          />
+        ))}
+      </View>
+      {showValues ? (
+        <View className="flex-row justify-between">
+          <Text className="font-mono text-caption text-muted dark:text-muted-dark">
+            min {min.toFixed(1)} {unit}
+          </Text>
+          <Text className="font-mono-bold text-caption text-accent dark:text-accent-dark">
+            {latest.toFixed(1)} {unit}
+          </Text>
+          <Text className="font-mono text-caption text-muted dark:text-muted-dark">
+            max {max.toFixed(1)} {unit}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
