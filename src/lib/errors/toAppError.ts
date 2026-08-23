@@ -10,6 +10,10 @@ function hasErrorCode(error: unknown): error is { code: string; message?: string
   return typeof error === 'object' && error !== null && typeof (error as { code?: unknown }).code === 'string';
 }
 
+function hasErrorMessage(error: unknown): error is { message: string } {
+  return typeof error === 'object' && error !== null && typeof (error as { message?: unknown }).message === 'string';
+}
+
 /**
  * Traduit une erreur brute Supabase/Postgrest en AppError. Les repositories
  * doivent toujours passer par ici avant de throw — aucun type Supabase ne
@@ -27,5 +31,8 @@ export function toAppError(error: unknown): AppError {
     return new NetworkError(undefined, { cause: error });
   }
 
-  return new UnknownError(undefined, { cause: error });
+  // Code non mappé (ou pas de code du tout) : on garde quand même le message
+  // Postgrest/JS d'origine plutôt que de retomber sur "Erreur inattendue",
+  // sinon la vraie cause disparaît complètement des logs/UI.
+  return new UnknownError(hasErrorMessage(error) ? error.message : undefined, { cause: error });
 }
