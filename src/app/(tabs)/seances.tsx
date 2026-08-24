@@ -1,5 +1,5 @@
-import { useFocusEffect } from "expo-router";
-import { Check, Clock, Dumbbell, MapPin } from "lucide-react-native";
+import { router, useFocusEffect } from "expo-router";
+import { Check, Clock, Dumbbell, MapPin, Play } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -166,6 +166,13 @@ export default function SeancesScreen() {
         contentContainerClassName="pb-6 gap-4"
       >
         <PageTitle>Séances</PageTitle>
+
+        <Button
+          title="Lancer une séance"
+          onPress={() => router.push('/session-runner')}
+          left={<Play size={18} color="#FFF6F0" />}
+          fullWidth
+        />
 
         <Segmented options={["Séances", "Ajouter"]} value={view} onChange={(v) => setView(v as "Séances" | "Ajouter")} />
 
