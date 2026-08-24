@@ -8,7 +8,7 @@ import { Button, ProgressBar } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useThemeColors } from '@/theme';
 
-const TOTAL_SETS = 5;
+const DEFAULT_SETS = 5;
 const COUNTDOWN_SECONDS = 5;
 const SKIP_COUNTDOWN_SECONDS = 3;
 const REST_SECONDS = 90;
@@ -25,6 +25,7 @@ export default function SessionRunnerScreen() {
   const c = useThemeColors();
   const [phase, setPhase] = useState<Phase>('ready');
   const [currentSet, setCurrentSet] = useState(1);
+  const [setsGoal, setSetsGoal] = useState(DEFAULT_SETS);
   const [phaseStartedAt, setPhaseStartedAt] = useState<number | null>(null);
   const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null);
   const [countdownDuration, setCountdownDuration] = useState(COUNTDOWN_SECONDS);
@@ -36,6 +37,17 @@ export default function SessionRunnerScreen() {
     return () => clearInterval(id);
   }, [phase]);
 
+  // Démarre une phase en synchronisant `now` sur le même timestamp que
+  // `phaseStartedAt` : sinon `now` reste bloqué sur sa dernière valeur
+  // (jusqu'à 200ms, voire des secondes si on vient de `ready`/`done` où le
+  // ticker est arrêté) et le premier rendu affiche un compte à rebours en
+  // avance de plusieurs secondes.
+  function beginPhase(nextPhase: Phase, timestamp: number = Date.now()) {
+    setPhaseStartedAt(timestamp);
+    setNow(timestamp);
+    setPhase(nextPhase);
+  }
+
   const elapsedSeconds = phaseStartedAt ? Math.floor((now - phaseStartedAt) / 1000) : 0;
   const countdownRemaining = phase === 'countdown' ? Math.max(0, countdownDuration - elapsedSeconds) : null;
   const restRemaining = phase === 'resting' ? Math.max(0, REST_SECONDS - elapsedSeconds) : null;
@@ -44,42 +56,44 @@ export default function SessionRunnerScreen() {
   useEffect(() => {
     if (phase === 'countdown' && countdownRemaining === 0) {
       Vibration.vibrate();
-      setPhase('working');
-      setPhaseStartedAt(Date.now());
+      beginPhase('working');
     }
   }, [phase, countdownRemaining]);
 
   useEffect(() => {
     if (phase === 'resting' && restRemaining === 0) {
       Vibration.vibrate();
-      setPhase('working');
-      setPhaseStartedAt(Date.now());
+      beginPhase('working');
     }
   }, [phase, restRemaining]);
 
   function handleStart() {
     const start = Date.now();
     setSessionStartedAt(start);
-    setPhaseStartedAt(start);
     setCurrentSet(1);
+    setSetsGoal(DEFAULT_SETS);
     setCountdownDuration(COUNTDOWN_SECONDS);
-    setPhase('countdown');
+    beginPhase('countdown', start);
   }
 
   function handleFinishSet() {
-    if (currentSet >= TOTAL_SETS) {
+    if (currentSet >= setsGoal) {
       setPhase('done');
     } else {
       setCurrentSet((s) => s + 1);
-      setPhase('resting');
-      setPhaseStartedAt(Date.now());
+      beginPhase('resting');
     }
   }
 
   function handleSkipRest() {
     setCountdownDuration(SKIP_COUNTDOWN_SECONDS);
-    setPhase('countdown');
-    setPhaseStartedAt(Date.now());
+    beginPhase('countdown');
+  }
+
+  function handleAddSet() {
+    setSetsGoal((g) => g + 1);
+    setCurrentSet((s) => s + 1);
+    beginPhase('resting');
   }
 
   function handleClose() {
@@ -100,7 +114,7 @@ export default function SessionRunnerScreen() {
           <X size={24} color={c.muted} />
         </Pressable>
         <View className="flex-row gap-2">
-          {Array.from({ length: TOTAL_SETS }, (_, i) => i + 1).map((setNum) => {
+          {Array.from({ length: setsGoal }, (_, i) => i + 1).map((setNum) => {
             const isDone = phase === 'done' || setNum < currentSet;
             const isCurrent = phase !== 'done' && phase !== 'ready' && setNum === currentSet;
             return (
@@ -126,7 +140,7 @@ export default function SessionRunnerScreen() {
           <>
             <Text className="font-bold text-h1 text-text dark:text-text-dark text-center">Séance guidée</Text>
             <Text className="font-sans text-body text-muted dark:text-muted-dark text-center">
-              {TOTAL_SETS} séries · {formatMMSS(REST_SECONDS)} de repos entre chaque
+              {setsGoal} séries · {formatMMSS(REST_SECONDS)} de repos entre chaque
             </Text>
             <Button title="Démarrer" onPress={handleStart} size="lg" />
           </>
@@ -139,7 +153,7 @@ export default function SessionRunnerScreen() {
               {countdownRemaining}
             </Text>
             <Text className="font-semi text-body text-text dark:text-text-dark">
-              Série {currentSet} / {TOTAL_SETS}
+              Série {currentSet} / {setsGoal}
             </Text>
           </>
         ) : null}
@@ -147,7 +161,7 @@ export default function SessionRunnerScreen() {
         {phase === 'working' ? (
           <>
             <Text className="font-bold text-h1 text-text dark:text-text-dark">
-              Série {currentSet} / {TOTAL_SETS}
+              Série {currentSet} / {setsGoal}
             </Text>
             <Text className="font-mono text-lead text-muted dark:text-muted-dark">{formatMMSS(elapsedSeconds)}</Text>
             <Button title="Série terminée" onPress={handleFinishSet} size="lg" fullWidth />
@@ -168,7 +182,7 @@ export default function SessionRunnerScreen() {
               />
             </View>
             <Text className="font-semi text-body text-text dark:text-text-dark">
-              Série {currentSet} / {TOTAL_SETS} ensuite
+              Série {currentSet} / {setsGoal} ensuite
             </Text>
             <Button title="Passer le repos" onPress={handleSkipRest} variant="ghost" />
           </>
@@ -178,9 +192,10 @@ export default function SessionRunnerScreen() {
           <>
             <Text className="font-bold text-h1 text-text dark:text-text-dark text-center">Séance terminée 💪</Text>
             <Text className="font-sans text-body text-muted dark:text-muted-dark text-center">
-              {TOTAL_SETS} séries en {formatMMSS(totalElapsed)}
+              {setsGoal} séries en {formatMMSS(totalElapsed)}
             </Text>
             <Button title="Terminer" onPress={() => router.back()} size="lg" />
+            <Button title="Faire une série de plus" onPress={handleAddSet} variant="secondary" />
           </>
         ) : null}
       </View>
