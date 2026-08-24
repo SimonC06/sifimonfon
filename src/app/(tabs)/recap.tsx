@@ -101,6 +101,15 @@ export default function RecapScreen() {
     return Math.round(total / proteinByDate.size);
   }, [proteinByDate]);
 
+  /** Un point par jour du mois (0 si rien saisi), pour que le mois entier tienne dans le graphique. */
+  const proteinTrend = useMemo(() => {
+    const lastDay = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + 1, 0).getDate();
+    return Array.from({ length: lastDay }, (_, i) => {
+      const key = toDateKey(new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), i + 1));
+      return proteinByDate.get(key) ?? 0;
+    });
+  }, [monthAnchor, proteinByDate]);
+
   const weightTrend = useMemo(() => {
     const monthStart = toDateKey(new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), 1));
     const monthEnd = toDateKey(new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + 1, 0));
@@ -222,6 +231,13 @@ export default function RecapScreen() {
           <Card>
             <SectionHeader title="Tendance du poids (mois)" />
             <BarSparkline data={weightTrend.map((e) => e.weightKg)} />
+          </Card>
+        ) : null}
+
+        {proteinByDate.size > 0 ? (
+          <Card>
+            <SectionHeader title="Protéines (mois)" />
+            <BarSparkline data={proteinTrend} unit="g" highlightLast={0} showValues={false} />
           </Card>
         ) : null}
 
