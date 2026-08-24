@@ -48,5 +48,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     supabaseUrl: process.env.SUPABASE_URL,
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
+    eas: {
+      projectId: 'ddc1438b-e794-4a85-b88e-7319841d75b3',
+    },
   },
 });
