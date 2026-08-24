@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import { ChevronRight } from 'lucide-react-native';
+import Constants from 'expo-constants';
 
 import { PageTitle } from '@/components/PageTitle';
 import { Button, Card, ListRow, SectionHeader, Segmented } from '@/components/ui';
@@ -87,6 +88,10 @@ export default function SettingsMenuScreen() {
         </View>
 
         <Button title="Se déconnecter" variant="danger" onPress={handleSignOut} loading={signingOut} disabled={signingOut} fullWidth />
+
+        <Text className="font-mono text-caption text-muted dark:text-muted-dark text-center">
+          GymTracker · version {Constants.expoConfig?.version ?? '1.0.0'}
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
