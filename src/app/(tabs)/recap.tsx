@@ -115,7 +115,8 @@ export default function RecapScreen() {
       const weightAsOf = sortedWeights.filter((w) => w.date <= key).at(-1);
       const goal = weightAsOf ? weightAsOf.weightKg * proteinPerKg : null;
       const met = !isFuture && goal !== null && protein >= goal;
-      return { key, protein, goal, isFuture, met };
+      const loggedButMissed = !isFuture && !met && protein > 0;
+      return { key, protein, goal, isFuture, met, loggedButMissed };
     });
   }, [monthAnchor, proteinByDate, weightEntries, proteinPerKg]);
 
@@ -258,7 +259,9 @@ export default function RecapScreen() {
                       ? 'bg-surface-alt dark:bg-surface-alt-dark'
                       : d.met
                         ? 'bg-success dark:bg-success-dark'
-                        : 'bg-border dark:bg-border-dark'
+                        : d.loggedButMissed
+                          ? 'bg-warning dark:bg-warning-dark'
+                          : 'bg-border dark:bg-border-dark'
                   )}
                   style={{
                     height: `${d.isFuture ? 15 : 25 + (d.protein / maxProtein) * 75}%`,
@@ -267,14 +270,18 @@ export default function RecapScreen() {
                 />
               ))}
             </View>
-            <View className="flex-row items-center gap-4 mt-2">
+            <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1.5 mt-2">
               <View className="flex-row items-center gap-1.5">
                 <View className="h-2 w-2 rounded-pill bg-success dark:bg-success-dark" />
                 <Text className="font-sans text-caption text-muted dark:text-muted-dark">Objectif atteint</Text>
               </View>
               <View className="flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-pill bg-warning dark:bg-warning-dark" />
+                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Sous l&apos;objectif</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
                 <View className="h-2 w-2 rounded-pill bg-border dark:bg-border-dark" />
-                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Manqué</Text>
+                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Rien saisi</Text>
               </View>
               <View className="flex-row items-center gap-1.5">
                 <View className="h-2 w-2 rounded-pill bg-surface-alt dark:bg-surface-alt-dark" />
