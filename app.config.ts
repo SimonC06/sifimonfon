@@ -13,6 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/expo.icon',
   },
   android: {
+    package: 'com.simonpi06.gymtracker',
     adaptiveIcon: {
       backgroundColor: '#4F46E5',
       foregroundImage: './assets/images/android-icon-foreground.png',
