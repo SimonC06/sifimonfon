@@ -10,6 +10,7 @@ import { useThemeColors } from '@/theme';
 
 const TOTAL_SETS = 5;
 const COUNTDOWN_SECONDS = 5;
+const SKIP_COUNTDOWN_SECONDS = 3;
 const REST_SECONDS = 90;
 
 type Phase = 'ready' | 'countdown' | 'working' | 'resting' | 'done';
@@ -26,6 +27,7 @@ export default function SessionRunnerScreen() {
   const [currentSet, setCurrentSet] = useState(1);
   const [phaseStartedAt, setPhaseStartedAt] = useState<number | null>(null);
   const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null);
+  const [countdownDuration, setCountdownDuration] = useState(COUNTDOWN_SECONDS);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function SessionRunnerScreen() {
   }, [phase]);
 
   const elapsedSeconds = phaseStartedAt ? Math.floor((now - phaseStartedAt) / 1000) : 0;
-  const countdownRemaining = phase === 'countdown' ? Math.max(0, COUNTDOWN_SECONDS - elapsedSeconds) : null;
+  const countdownRemaining = phase === 'countdown' ? Math.max(0, countdownDuration - elapsedSeconds) : null;
   const restRemaining = phase === 'resting' ? Math.max(0, REST_SECONDS - elapsedSeconds) : null;
   const totalElapsed = sessionStartedAt ? Math.floor((now - sessionStartedAt) / 1000) : 0;
 
@@ -60,6 +62,7 @@ export default function SessionRunnerScreen() {
     setSessionStartedAt(start);
     setPhaseStartedAt(start);
     setCurrentSet(1);
+    setCountdownDuration(COUNTDOWN_SECONDS);
     setPhase('countdown');
   }
 
@@ -74,7 +77,8 @@ export default function SessionRunnerScreen() {
   }
 
   function handleSkipRest() {
-    setPhase('working');
+    setCountdownDuration(SKIP_COUNTDOWN_SECONDS);
+    setPhase('countdown');
     setPhaseStartedAt(Date.now());
   }
 
@@ -134,7 +138,9 @@ export default function SessionRunnerScreen() {
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 96, lineHeight: 104 }}>
               {countdownRemaining}
             </Text>
-            <Text className="font-semi text-body text-text dark:text-text-dark">Série 1 / {TOTAL_SETS}</Text>
+            <Text className="font-semi text-body text-text dark:text-text-dark">
+              Série {currentSet} / {TOTAL_SETS}
+            </Text>
           </>
         ) : null}
 
