@@ -17,6 +17,7 @@ import { listSessionTypes } from '@/data/repositories/sessionTypeRepository';
 import { listWeightEntries } from '@/data/repositories/weightEntryRepository';
 import { getFirstWorkoutSessionDate, listWorkoutSessionsInRange } from '@/data/repositories/workoutSessionRepository';
 import { sessionColors, useThemeColors, type SessionColorKey } from '@/theme';
+import { cn } from '@/lib/cn';
 import { fromDateKey, fullDateLabel, isSameDay, monthGridDays, monthLabel, toDateKey } from '@/lib/date';
 
 function monthKey(date: Date): number {
@@ -101,14 +102,24 @@ export default function RecapScreen() {
     return Math.round(total / proteinByDate.size);
   }, [proteinByDate]);
 
-  /** Un point par jour du mois (0 si rien saisi), pour que le mois entier tienne dans le graphique. */
-  const proteinTrend = useMemo(() => {
+  /** Un point par jour du mois (0 si rien saisi) + statut (atteint / manqué / à venir), pour que le mois entier tienne dans le graphique. */
+  const proteinDays = useMemo(() => {
     const lastDay = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + 1, 0).getDate();
+    const todayKey = toDateKey(new Date());
+    const sortedWeights = [...weightEntries].sort((a, b) => (a.date < b.date ? -1 : 1));
+
     return Array.from({ length: lastDay }, (_, i) => {
       const key = toDateKey(new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), i + 1));
-      return proteinByDate.get(key) ?? 0;
+      const isFuture = key > todayKey;
+      const protein = proteinByDate.get(key) ?? 0;
+      const weightAsOf = sortedWeights.filter((w) => w.date <= key).at(-1);
+      const goal = weightAsOf ? weightAsOf.weightKg * proteinPerKg : null;
+      const met = !isFuture && goal !== null && protein >= goal;
+      return { key, protein, goal, isFuture, met };
     });
-  }, [monthAnchor, proteinByDate]);
+  }, [monthAnchor, proteinByDate, weightEntries, proteinPerKg]);
+
+  const maxProtein = Math.max(1, ...proteinDays.map((d) => d.protein));
 
   const weightTrend = useMemo(() => {
     const monthStart = toDateKey(new Date(monthAnchor.getFullYear(), monthAnchor.getMonth(), 1));
@@ -237,7 +248,39 @@ export default function RecapScreen() {
         {proteinByDate.size > 0 ? (
           <Card>
             <SectionHeader title="Protéines (mois)" />
-            <BarSparkline data={proteinTrend} unit="g" highlightLast={0} showValues={false} />
+            <View className="flex-row items-end gap-1" style={{ height: 74 }}>
+              {proteinDays.map((d) => (
+                <View
+                  key={d.key}
+                  className={cn(
+                    'flex-1 rounded-[3px]',
+                    d.isFuture
+                      ? 'bg-surface-alt dark:bg-surface-alt-dark'
+                      : d.met
+                        ? 'bg-success dark:bg-success-dark'
+                        : 'bg-border dark:bg-border-dark'
+                  )}
+                  style={{
+                    height: `${d.isFuture ? 15 : 25 + (d.protein / maxProtein) * 75}%`,
+                    opacity: d.isFuture ? 0.5 : 1,
+                  }}
+                />
+              ))}
+            </View>
+            <View className="flex-row items-center gap-4 mt-2">
+              <View className="flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-pill bg-success dark:bg-success-dark" />
+                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Objectif atteint</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-pill bg-border dark:bg-border-dark" />
+                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Manqué</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-pill bg-surface-alt dark:bg-surface-alt-dark" />
+                <Text className="font-sans text-caption text-muted dark:text-muted-dark">À venir</Text>
+              </View>
+            </View>
           </Card>
         ) : null}
 
