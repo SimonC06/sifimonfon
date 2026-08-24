@@ -102,7 +102,7 @@ export default function RecapScreen() {
     return Math.round(total / proteinByDate.size);
   }, [proteinByDate]);
 
-  /** Un point par jour du mois (0 si rien saisi) + statut (atteint / manqué / à venir), pour que le mois entier tienne dans le graphique. */
+  /** Un point par jour du mois (0 si rien saisi) + statut (atteint / proche / loin / à venir), pour que le mois entier tienne dans le graphique. */
   const proteinDays = useMemo(() => {
     const lastDay = new Date(monthAnchor.getFullYear(), monthAnchor.getMonth() + 1, 0).getDate();
     const todayKey = toDateKey(new Date());
@@ -114,9 +114,17 @@ export default function RecapScreen() {
       const protein = proteinByDate.get(key) ?? 0;
       const weightAsOf = sortedWeights.filter((w) => w.date <= key).at(-1);
       const goal = weightAsOf ? weightAsOf.weightKg * proteinPerKg : null;
-      const met = !isFuture && goal !== null && protein >= goal;
-      const loggedButMissed = !isFuture && !met && protein > 0;
-      return { key, protein, goal, isFuture, met, loggedButMissed };
+      const pct = goal && goal > 0 ? protein / goal : null;
+
+      let status: 'future' | 'empty' | 'far' | 'close' | 'met';
+      if (isFuture) status = 'future';
+      else if (protein === 0) status = 'empty';
+      else if (pct === null) status = 'close'; // pas de poids connu à cette date, on ne peut pas juger la sévérité
+      else if (pct >= 1) status = 'met';
+      else if (pct >= 0.8) status = 'close';
+      else status = 'far';
+
+      return { key, protein, goal, isFuture, status };
     });
   }, [monthAnchor, proteinByDate, weightEntries, proteinPerKg]);
 
@@ -255,38 +263,22 @@ export default function RecapScreen() {
                   key={d.key}
                   className={cn(
                     'flex-1 rounded-[3px]',
-                    d.isFuture
+                    d.status === 'future'
                       ? 'bg-surface-alt dark:bg-surface-alt-dark'
-                      : d.met
+                      : d.status === 'met'
                         ? 'bg-success dark:bg-success-dark'
-                        : d.loggedButMissed
+                        : d.status === 'close'
                           ? 'bg-warning dark:bg-warning-dark'
-                          : 'bg-border dark:bg-border-dark'
+                          : d.status === 'far'
+                            ? 'bg-danger dark:bg-danger-dark'
+                            : 'bg-border dark:bg-border-dark'
                   )}
                   style={{
-                    height: `${d.isFuture ? 15 : 25 + (d.protein / maxProtein) * 75}%`,
-                    opacity: d.isFuture ? 0.5 : 1,
+                    height: `${d.status === 'future' ? 15 : 25 + (d.protein / maxProtein) * 75}%`,
+                    opacity: d.status === 'future' ? 0.5 : 1,
                   }}
                 />
               ))}
-            </View>
-            <View className="flex-row flex-wrap items-center gap-x-4 gap-y-1.5 mt-2">
-              <View className="flex-row items-center gap-1.5">
-                <View className="h-2 w-2 rounded-pill bg-success dark:bg-success-dark" />
-                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Objectif atteint</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="h-2 w-2 rounded-pill bg-warning dark:bg-warning-dark" />
-                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Sous l&apos;objectif</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="h-2 w-2 rounded-pill bg-border dark:bg-border-dark" />
-                <Text className="font-sans text-caption text-muted dark:text-muted-dark">Rien saisi</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="h-2 w-2 rounded-pill bg-surface-alt dark:bg-surface-alt-dark" />
-                <Text className="font-sans text-caption text-muted dark:text-muted-dark">À venir</Text>
-              </View>
             </View>
           </Card>
         ) : null}
