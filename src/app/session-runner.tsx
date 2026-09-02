@@ -42,6 +42,21 @@ function isSetCurrent(n: number, current: number, phase: Phase): boolean {
   return (phase === 'working' || phase === 'countdown') && n === current;
 }
 
+/** "Série N / total" en très gros, au-dessus du nom de la phase — le repère principal pour ne pas se perdre dans le compte. */
+function SetHeading({ current, total, label }: { current: number; total: number; label: string }) {
+  return (
+    <View className="items-center gap-1">
+      <Text className="text-metric text-center text-text dark:text-text-dark">
+        <Text className="font-semi">Série </Text>
+        <Text className="font-mono-bold">
+          {current} / {total}
+        </Text>
+      </Text>
+      <Text className="font-bold text-lead text-muted dark:text-muted-dark uppercase tracking-[1.4px]">{label}</Text>
+    </View>
+  );
+}
+
 /** Repères visuels de progression — pour ne plus se perdre dans le compte de séries. */
 function SetTracker({ current, total, phase }: { current: number; total: number; phase: Phase }) {
   const c = useThemeColors();
@@ -233,12 +248,7 @@ export default function SessionRunnerScreen() {
 
         {phase === 'countdown' ? (
           <>
-            <View className="items-center gap-1">
-              <Text className="font-mono text-small uppercase tracking-[1.4px] text-muted dark:text-muted-dark">
-                Série {currentSet} / {setsGoal}
-              </Text>
-              <Text className="font-bold text-h1 text-text dark:text-text-dark">Prépare-toi</Text>
-            </View>
+            <SetHeading current={currentSet} total={setsGoal} label="Prépare-toi" />
             <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 96, lineHeight: 104 }}>
               {countdownRemaining}
@@ -248,12 +258,7 @@ export default function SessionRunnerScreen() {
 
         {phase === 'working' ? (
           <>
-            <View className="items-center gap-1">
-              <Text className="font-mono text-small uppercase tracking-[1.4px] text-muted dark:text-muted-dark">
-                Série {currentSet} / {setsGoal}
-              </Text>
-              <Text className="font-bold text-h1 text-text dark:text-text-dark">Effort</Text>
-            </View>
+            <SetHeading current={currentSet} total={setsGoal} label="Effort" />
             <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono text-lead text-muted dark:text-muted-dark">{formatMMSS(elapsedSeconds)}</Text>
             <Button title="Série terminée" onPress={handleFinishSet} size="lg" fullWidth />
@@ -262,12 +267,7 @@ export default function SessionRunnerScreen() {
 
         {phase === 'resting' ? (
           <>
-            <View className="items-center gap-1">
-              <Text className="font-mono text-small uppercase tracking-[1.4px] text-muted dark:text-muted-dark">
-                Série {currentSet} / {setsGoal}
-              </Text>
-              <Text className="font-bold text-h1 text-text dark:text-text-dark">Repos</Text>
-            </View>
+            <SetHeading current={currentSet} total={setsGoal} label="Repos" />
             <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 72, lineHeight: 80 }}>
               {formatMMSS(restRemaining ?? 0)}
