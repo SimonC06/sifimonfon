@@ -64,7 +64,6 @@ function FavoriteFoodRow({
   );
 }
 
-const MEAL_ORDER: Meal[] = ['breakfast', 'lunch', 'snack', 'dinner', 'extra'];
 
 export default function NutritionScreen() {
   const [date, setDate] = useState(() => new Date());
@@ -200,7 +199,7 @@ export default function NutritionScreen() {
             footer={
               entries.length > 0 ? (
                 <View className="flex-row flex-wrap gap-x-4 gap-y-1 pt-2 border-t border-border dark:border-border-dark">
-                  {MEAL_ORDER.filter((m) => entriesByMeal.has(m)).map((m) => (
+                  {MEALS.filter((m) => entriesByMeal.has(m)).map((m) => (
                     <Text key={m} className="font-mono text-caption text-muted dark:text-muted-dark">
                       {MEAL_LABELS[m]}{' '}
                       <Text className="font-mono-bold text-text dark:text-text-dark">
@@ -226,7 +225,7 @@ export default function NutritionScreen() {
           <EmptyState title="Aucun aliment saisi" description="Ajoute ton premier aliment ci-dessous." icon={<Utensils size={20} color="#6E7268" />} />
         ) : (
           <View className="gap-4">
-            {MEAL_ORDER.filter((m) => entriesByMeal.has(m)).map((m) => {
+            {MEALS.filter((m) => entriesByMeal.has(m)).map((m) => {
               const mealEntries = entriesByMeal.get(m)!;
               return (
                 <View key={m}>
