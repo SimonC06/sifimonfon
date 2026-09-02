@@ -11,18 +11,6 @@ export async function listWeightEntries(): Promise<WeightEntry[]> {
   return data.map(weightEntryDto);
 }
 
-export async function getLatestWeightEntry(): Promise<WeightEntry | null> {
-  const { data, error } = await supabase
-    .from('weight_entries')
-    .select('*')
-    .order('date', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw toAppError(error);
-  return data ? weightEntryDto(data) : null;
-}
-
 export async function setWeight(input: SetWeightInput): Promise<WeightEntry> {
   const parsed = setWeightInputSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(undefined, { cause: parsed.error });

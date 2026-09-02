@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
@@ -11,7 +11,8 @@ import type { FoodType } from '@/data/dto/foodTypeDto';
 import { createFoodEntry, deleteFoodEntry, listFoodEntriesForDate } from '@/data/repositories/foodEntryRepository';
 import { listFoodTypes } from '@/data/repositories/foodTypeRepository';
 import { getMyProfile } from '@/data/repositories/profileRepository';
-import { getLatestWeightEntry } from '@/data/repositories/weightEntryRepository';
+import type { WeightEntry } from '@/data/dto/weightEntryDto';
+import { listWeightEntries } from '@/data/repositories/weightEntryRepository';
 import { addDays, fullDateLabel, isSameDay, toDateKey } from '@/lib/date';
 
 function FavoriteFoodRow({
@@ -66,7 +67,7 @@ export default function NutritionScreen() {
   const [date, setDate] = useState(() => new Date());
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [foodTypes, setFoodTypes] = useState<FoodType[]>([]);
-  const [latestWeightKg, setLatestWeightKg] = useState<number | null>(null);
+  const [weightEntries, setWeightEntries] = useState<WeightEntry[]>([]);
   const [proteinPerKg, setProteinPerKgState] = useState(1.8);
   const [name, setName] = useState('');
   const [protein, setProtein] = useState('');
@@ -83,14 +84,21 @@ export default function NutritionScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      getLatestWeightEntry().then((entry) => setLatestWeightKg(entry?.weightKg ?? null));
+      listWeightEntries().then(setWeightEntries);
       getMyProfile().then((profile) => setProteinPerKgState(profile.proteinPerKg));
       listFoodTypes().then(setFoodTypes);
     }, [])
   );
 
   const totalProtein = entries.reduce((sum, e) => sum + e.proteinGrams, 0);
-  const target = latestWeightKg ? Math.round(latestWeightKg * proteinPerKg) : null;
+  const weightAsOfDate = useMemo(() => {
+    const dateKey = toDateKey(date);
+    return [...weightEntries]
+      .filter((e) => e.date <= dateKey)
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .at(-1);
+  }, [weightEntries, date]);
+  const target = weightAsOfDate ? Math.round(weightAsOfDate.weightKg * proteinPerKg) : null;
 
   async function handleAddFavorite(foodType: FoodType, quantity: number) {
     setError(null);
