@@ -30,14 +30,26 @@ function formatRestLabel(totalSeconds: number): string {
   return s === 0 ? `${m}'` : `${m}'${s}`;
 }
 
+// Pendant le repos, `currentSet` désigne encore la série qu'on vient de
+// terminer (l'incrément n'a lieu qu'au retour en 'working') : elle doit donc
+// s'afficher comme faite, et aucune pastille ne doit ressortir comme "en
+// cours" — sinon on a l'impression d'être déjà en train de faire la
+// suivante alors qu'on ne fait que récupérer.
+function isSetDone(n: number, current: number, phase: Phase): boolean {
+  return phase === 'done' || n < current || (phase === 'resting' && n === current);
+}
+function isSetCurrent(n: number, current: number, phase: Phase): boolean {
+  return (phase === 'working' || phase === 'countdown') && n === current;
+}
+
 /** Repères visuels de progression — pour ne plus se perdre dans le compte de séries. */
 function SetTracker({ current, total, phase }: { current: number; total: number; phase: Phase }) {
   const c = useThemeColors();
   return (
     <View className="flex-row flex-wrap items-center justify-center gap-2.5">
       {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
-        const isDone = phase === 'done' || n < current;
-        const isCurrent = phase !== 'done' && phase !== 'ready' && n === current;
+        const isDone = isSetDone(n, current, phase);
+        const isCurrent = isSetCurrent(n, current, phase);
         return (
           <View
             key={n}
@@ -110,6 +122,7 @@ export default function SessionRunnerScreen() {
   useEffect(() => {
     if (phase === 'resting' && restRemaining === 0) {
       Vibration.vibrate();
+      setCurrentSet((s) => s + 1);
       beginPhase('working');
     }
   }, [phase, restRemaining]);
@@ -126,19 +139,18 @@ export default function SessionRunnerScreen() {
     if (currentSet >= setsGoal) {
       setPhase('done');
     } else {
-      setCurrentSet((s) => s + 1);
       beginPhase('resting');
     }
   }
 
   function handleSkipRest() {
+    setCurrentSet((s) => s + 1);
     setCountdownDuration(SKIP_COUNTDOWN_SECONDS);
     beginPhase('countdown');
   }
 
   function handleAddSet() {
     setSetsGoal((g) => g + 1);
-    setCurrentSet((s) => s + 1);
     beginPhase('resting');
   }
 
@@ -161,8 +173,8 @@ export default function SessionRunnerScreen() {
         </Pressable>
         <View className="flex-row gap-2">
           {Array.from({ length: setsGoal }, (_, i) => i + 1).map((setNum) => {
-            const isDone = phase === 'done' || setNum < currentSet;
-            const isCurrent = phase !== 'done' && phase !== 'ready' && setNum === currentSet;
+            const isDone = isSetDone(setNum, currentSet, phase);
+            const isCurrent = isSetCurrent(setNum, currentSet, phase);
             return (
               <View
                 key={setNum}
@@ -221,22 +233,27 @@ export default function SessionRunnerScreen() {
 
         {phase === 'countdown' ? (
           <>
-            <Text className="font-medium text-lead text-muted dark:text-muted-dark">Prépare-toi</Text>
+            <View className="items-center gap-1">
+              <Text className="font-mono text-small uppercase tracking-[1.4px] text-muted dark:text-muted-dark">
+                Série {currentSet} / {setsGoal}
+              </Text>
+              <Text className="font-bold text-h1 text-text dark:text-text-dark">Prépare-toi</Text>
+            </View>
             <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 96, lineHeight: 104 }}>
               {countdownRemaining}
-            </Text>
-            <Text className="font-semi text-body text-text dark:text-text-dark">
-              Série {currentSet} / {setsGoal}
             </Text>
           </>
         ) : null}
 
         {phase === 'working' ? (
           <>
-            <Text className="font-bold text-h1 text-text dark:text-text-dark">
-              Série {currentSet} / {setsGoal}
-            </Text>
+            <View className="items-center gap-1">
+              <Text className="font-mono text-small uppercase tracking-[1.4px] text-muted dark:text-muted-dark">
+                Série {currentSet} / {setsGoal}
+              </Text>
+              <Text className="font-bold text-h1 text-text dark:text-text-dark">Effort</Text>
+            </View>
             <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono text-lead text-muted dark:text-muted-dark">{formatMMSS(elapsedSeconds)}</Text>
             <Button title="Série terminée" onPress={handleFinishSet} size="lg" fullWidth />
@@ -245,7 +262,12 @@ export default function SessionRunnerScreen() {
 
         {phase === 'resting' ? (
           <>
-            <Text className="font-medium text-lead text-muted dark:text-muted-dark">Repos</Text>
+            <View className="items-center gap-1">
+              <Text className="font-mono text-small uppercase tracking-[1.4px] text-muted dark:text-muted-dark">
+                Série {currentSet} / {setsGoal}
+              </Text>
+              <Text className="font-bold text-h1 text-text dark:text-text-dark">Repos</Text>
+            </View>
             <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 72, lineHeight: 80 }}>
               {formatMMSS(restRemaining ?? 0)}
@@ -257,9 +279,6 @@ export default function SessionRunnerScreen() {
                 showLabels={false}
               />
             </View>
-            <Text className="font-semi text-body text-text dark:text-text-dark">
-              Série {currentSet} / {setsGoal} ensuite
-            </Text>
             <Button title="Passer le repos" onPress={handleSkipRest} variant="ghost" />
           </>
         ) : null}
