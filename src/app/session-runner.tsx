@@ -2,16 +2,18 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { X } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 
-import { Button, ProgressBar } from '@/components/ui';
+import { Button, ProgressBar, Segmented } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useThemeColors } from '@/theme';
 
-const DEFAULT_SETS = 5;
+const SETS_OPTIONS = [3, 4, 5];
+const REST_OPTIONS_SECONDS = [60, 90, 120, 150, 180];
+const DEFAULT_SETS = 4;
+const DEFAULT_REST_SECONDS = 120;
 const COUNTDOWN_SECONDS = 5;
 const SKIP_COUNTDOWN_SECONDS = 3;
-const REST_SECONDS = 90;
 
 type Phase = 'ready' | 'countdown' | 'working' | 'resting' | 'done';
 
@@ -21,11 +23,56 @@ function formatMMSS(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+/** "1'", "1'30", "2'"… — notation courte pour le sélecteur de temps de repos. */
+function formatRestLabel(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return s === 0 ? `${m}'` : `${m}'${s}`;
+}
+
+/** Repères visuels de progression — pour ne plus se perdre dans le compte de séries. */
+function SetTracker({ current, total, phase }: { current: number; total: number; phase: Phase }) {
+  const c = useThemeColors();
+  return (
+    <View className="flex-row flex-wrap items-center justify-center gap-2.5">
+      {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+        const isDone = phase === 'done' || n < current;
+        const isCurrent = phase !== 'done' && phase !== 'ready' && n === current;
+        return (
+          <View
+            key={n}
+            className={cn(
+              'h-9 w-9 items-center justify-center rounded-pill border-2',
+              isDone
+                ? 'bg-success-soft dark:bg-success-soft-dark border-success dark:border-success-dark'
+                : isCurrent
+                  ? 'bg-accent dark:bg-accent-dark border-accent dark:border-accent-dark'
+                  : 'bg-transparent border-border dark:border-border-dark'
+            )}>
+            {isDone ? (
+              <Check size={16} color={c.success} />
+            ) : (
+              <Text
+                className={cn(
+                  'font-mono-bold text-small',
+                  isCurrent ? 'text-onAccent dark:text-onAccent-dark' : 'text-muted dark:text-muted-dark'
+                )}>
+                {n}
+              </Text>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function SessionRunnerScreen() {
   const c = useThemeColors();
   const [phase, setPhase] = useState<Phase>('ready');
   const [currentSet, setCurrentSet] = useState(1);
   const [setsGoal, setSetsGoal] = useState(DEFAULT_SETS);
+  const [restDuration, setRestDuration] = useState(DEFAULT_REST_SECONDS);
   const [phaseStartedAt, setPhaseStartedAt] = useState<number | null>(null);
   const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null);
   const [countdownDuration, setCountdownDuration] = useState(COUNTDOWN_SECONDS);
@@ -50,7 +97,7 @@ export default function SessionRunnerScreen() {
 
   const elapsedSeconds = phaseStartedAt ? Math.floor((now - phaseStartedAt) / 1000) : 0;
   const countdownRemaining = phase === 'countdown' ? Math.max(0, countdownDuration - elapsedSeconds) : null;
-  const restRemaining = phase === 'resting' ? Math.max(0, REST_SECONDS - elapsedSeconds) : null;
+  const restRemaining = phase === 'resting' ? Math.max(0, restDuration - elapsedSeconds) : null;
   const totalElapsed = sessionStartedAt ? Math.floor((now - sessionStartedAt) / 1000) : 0;
 
   useEffect(() => {
@@ -71,7 +118,6 @@ export default function SessionRunnerScreen() {
     const start = Date.now();
     setSessionStartedAt(start);
     setCurrentSet(1);
-    setSetsGoal(DEFAULT_SETS);
     setCountdownDuration(COUNTDOWN_SECONDS);
     beginPhase('countdown', start);
   }
@@ -138,10 +184,37 @@ export default function SessionRunnerScreen() {
       <View className="flex-1 items-center justify-center px-6 gap-6">
         {phase === 'ready' ? (
           <>
-            <Text className="font-bold text-h1 text-text dark:text-text-dark text-center">Séance guidée</Text>
+            <Text className="font-bold text-h1 text-text dark:text-text-dark text-center">Série guidée</Text>
             <Text className="font-sans text-body text-muted dark:text-muted-dark text-center">
-              {setsGoal} séries · {formatMMSS(REST_SECONDS)} de repos entre chaque
+              {setsGoal} séries · {formatRestLabel(restDuration)} de repos entre chaque
             </Text>
+
+            <View className="w-full gap-4">
+              <View className="gap-2">
+                <Text className="font-mono text-micro uppercase tracking-[1.4px] text-muted dark:text-muted-dark text-center">
+                  Nombre de séries
+                </Text>
+                <Segmented
+                  options={SETS_OPTIONS.map(String)}
+                  value={String(setsGoal)}
+                  onChange={(v) => setSetsGoal(Number(v))}
+                />
+              </View>
+              <View className="gap-2">
+                <Text className="font-mono text-micro uppercase tracking-[1.4px] text-muted dark:text-muted-dark text-center">
+                  Temps de repos
+                </Text>
+                <Segmented
+                  options={REST_OPTIONS_SECONDS.map(formatRestLabel)}
+                  value={formatRestLabel(restDuration)}
+                  onChange={(label) => {
+                    const found = REST_OPTIONS_SECONDS.find((s) => formatRestLabel(s) === label);
+                    if (found !== undefined) setRestDuration(found);
+                  }}
+                />
+              </View>
+            </View>
+
             <Button title="Démarrer" onPress={handleStart} size="lg" />
           </>
         ) : null}
@@ -149,6 +222,7 @@ export default function SessionRunnerScreen() {
         {phase === 'countdown' ? (
           <>
             <Text className="font-medium text-lead text-muted dark:text-muted-dark">Prépare-toi</Text>
+            <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 96, lineHeight: 104 }}>
               {countdownRemaining}
             </Text>
@@ -163,6 +237,7 @@ export default function SessionRunnerScreen() {
             <Text className="font-bold text-h1 text-text dark:text-text-dark">
               Série {currentSet} / {setsGoal}
             </Text>
+            <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono text-lead text-muted dark:text-muted-dark">{formatMMSS(elapsedSeconds)}</Text>
             <Button title="Série terminée" onPress={handleFinishSet} size="lg" fullWidth />
           </>
@@ -171,13 +246,14 @@ export default function SessionRunnerScreen() {
         {phase === 'resting' ? (
           <>
             <Text className="font-medium text-lead text-muted dark:text-muted-dark">Repos</Text>
+            <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-mono-bold text-text dark:text-text-dark" style={{ fontSize: 72, lineHeight: 80 }}>
               {formatMMSS(restRemaining ?? 0)}
             </Text>
             <View className="w-full">
               <ProgressBar
-                value={REST_SECONDS - (restRemaining ?? 0)}
-                max={REST_SECONDS}
+                value={restDuration - (restRemaining ?? 0)}
+                max={restDuration}
                 showLabels={false}
               />
             </View>
@@ -190,7 +266,8 @@ export default function SessionRunnerScreen() {
 
         {phase === 'done' ? (
           <>
-            <Text className="font-bold text-h1 text-text dark:text-text-dark text-center">Séance terminée 💪</Text>
+            <Text className="font-bold text-h1 text-text dark:text-text-dark text-center">Série terminée 💪</Text>
+            <SetTracker current={currentSet} total={setsGoal} phase={phase} />
             <Text className="font-sans text-body text-muted dark:text-muted-dark text-center">
               {setsGoal} séries en {formatMMSS(totalElapsed)}
             </Text>
