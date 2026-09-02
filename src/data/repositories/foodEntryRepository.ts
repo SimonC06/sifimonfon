@@ -29,7 +29,27 @@ export async function createFoodEntry(input: CreateFoodEntryInput): Promise<Food
 
   const { data, error } = await supabase
     .from('food_entries')
-    .insert({ id: generateId(), date: parsed.data.date, name: parsed.data.name, protein_grams: parsed.data.proteinGrams })
+    .insert({
+      id: generateId(),
+      date: parsed.data.date,
+      name: parsed.data.name,
+      protein_grams: parsed.data.proteinGrams,
+      meal: parsed.data.meal,
+      quantity: parsed.data.quantity,
+      food_type_id: parsed.data.foodTypeId,
+    })
+    .select()
+    .single();
+
+  if (error) throw toAppError(error);
+  return foodEntryDto(data);
+}
+
+export async function updateFoodEntryQuantity(id: string, quantity: number, proteinGrams: number): Promise<FoodEntry> {
+  const { data, error } = await supabase
+    .from('food_entries')
+    .update({ quantity, protein_grams: proteinGrams })
+    .eq('id', id)
     .select()
     .single();
 
