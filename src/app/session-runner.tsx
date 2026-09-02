@@ -42,17 +42,20 @@ function isSetCurrent(n: number, current: number, phase: Phase): boolean {
   return (phase === 'working' || phase === 'countdown') && n === current;
 }
 
-/** "Série N / total" en très gros, au-dessus du nom de la phase — le repère principal pour ne pas se perdre dans le compte. */
+/**
+ * Repère principal — même signature que GoalCard (label micro, chiffre héro,
+ * total en retrait) pour rester cohérent avec le reste de l'app plutôt que
+ * d'inventer une grosse phrase mixte peu lisible.
+ */
 function SetHeading({ current, total, label }: { current: number; total: number; label: string }) {
   return (
-    <View className="items-center gap-1">
-      <Text className="text-metric text-center text-text dark:text-text-dark">
-        <Text className="font-semi">Série </Text>
-        <Text className="font-mono-bold">
-          {current} / {total}
-        </Text>
-      </Text>
-      <Text className="font-bold text-lead text-muted dark:text-muted-dark uppercase tracking-[1.4px]">{label}</Text>
+    <View className="items-center gap-2">
+      <Text className="font-mono text-micro uppercase tracking-[1.4px] text-muted dark:text-muted-dark">Série</Text>
+      <View className="flex-row items-baseline gap-1.5">
+        <Text className="font-mono-bold text-metric tracking-tighter text-text dark:text-text-dark">{current}</Text>
+        <Text className="font-medium text-body text-muted dark:text-muted-dark">/ {total}</Text>
+      </View>
+      <Text className="font-bold text-h3 text-text dark:text-text-dark">{label}</Text>
     </View>
   );
 }
